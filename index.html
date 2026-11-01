@@ -154,7 +154,7 @@
             <input type="text" id="creationDegreesInput" class="creation-degrees-input" placeholder="Ex. 13361751+ ou 5-13211" autocomplete="off">
             <div class="creation-degrees-help">
                 <strong>-</strong> après un chiffre : l’octave en dessous (<strong>5-</strong> = V grave) ·
-                <strong>1+</strong> = I de l’octave au-dessus (le plus aigu possible).<br>
+                <strong>1+</strong> = I de l’octave au-dessus (le plus aigu possible) ; le plus grave possible est <strong>5-</strong>.<br>
                 Quand un degré passe sous le I, une <span class="help-barre">barre jaune</span> marque le degré I.
                 L’écart entre le degré le plus grave et le plus aigu ne peut pas dépasser une octave.
             </div>
@@ -515,6 +515,9 @@
         // ils contiennent au moins un degré sous le I, donc la barre jaune. Les deux premiers dominos (gamme montante
         // et descendante), le mode Apprentissage (liste fixe) et les grilles trop courtes ne sont pas concernés.
         const NB_DOMINOS_AVEC_BARRE = 7;
+        // Degré le plus grave autorisé sous la tonique : le V de l'octave en dessous (« 5- »). Pour toute gamme, c'est la
+        // première note dont la hauteur affichée est le V grave (position -3) ou au-dessus : voir degreGraveMin().
+        const POS_V_GRAVE = -3; // (indicatif : position du V grave dans le domino)
         function doitContenirBarre(index, total) {
             return !modeApprentissageActif && index >= 2 && total >= 2 * NB_DOMINOS_AVEC_BARRE && index >= total - NB_DOMINOS_AVEC_BARRE;
         }
@@ -523,12 +526,12 @@
         // Le décalage est choisi pour qu'au moins un degré soit sous le I (degré ≤ 0) et qu'au moins un reste au I ou au-dessus :
         // la barre jaune se trouve alors au milieu du domino, et non à côté de notes qui sont toutes en dessous.
         // Le motif tenait dans l'octave I → I : une fois décalé il tient dans une fenêtre d'une octave, donc l'amplitude
-        // reste valide, et le degré le plus grave est au pire le I de l'octave en dessous.
-        function descendreSousTonique(degres, scaleLen) {
+        // reste valide, et le degré le plus grave est au pire le V de l'octave en dessous (« 5- »), quelle que soit la gamme.
+        function descendreSousTonique(degres, scaleKey, scaleLen) {
             const mn = Math.min(...degres);
             const mx = Math.max(...degres);
             const decalageMin = mn;                              // le degré le plus grave passe à 0 (VII-)
-            const decalageMax = Math.min(mx - 1, mn + scaleLen - 1); // le plus aigu reste au moins au I ; le plus grave au pire à 1-
+            const decalageMax = Math.min(mx - 1, mn - degreGraveMin(scaleKey, scaleLen)); // le plus aigu reste au moins au I ; le plus grave au pire à 5-
             const decalage = (decalageMax >= decalageMin) ? getRandomInt(decalageMin, decalageMax) : decalageMin;
             return degres.map(d => d - decalage);
         }
@@ -787,7 +790,7 @@
                         ajust = mefifierAjusterEighthsStrict(motifRythmique, tempDegres);
                         
                         varierPourUnicite(ajust.degres, attempts, maxDegDisplay);
-                        if (doitContenirBarre(index, cards.length)) ajust.degres = descendreSousTonique(ajust.degres, scaleLen);
+                        if (doitContenirBarre(index, cards.length)) ajust.degres = descendreSousTonique(ajust.degres, scaleKey, scaleLen);
                         vSig = getVisualSignature(scaleKey, ajust.degres, ajust.rythmes, affichageMode);
                         attempts++;
                     } while (existingVisualSignatures.has(vSig) && attempts < MAX_ESSAIS_UNICITE);
@@ -912,11 +915,27 @@
             return new Set(chiffres).size < chiffres.length;
         }));
 
+        // Plus petit degré (le plus grave) accepté pour une gamme : le V de l'octave en dessous (« 5- »). Pour une gamme
+        // heptatonique c'est le degré 5 - scaleLen ; pour les autres (pentatonique, blues, chromatique…) on prend la première
+        // note dont le chiffre romain affiché est V ou plus (V♭ exclu quand le V juste existe), pour que « 5- » soit
+        // toujours le plus grave à l'écran.
+        function degreGraveMin(scaleKey, scaleLen) {
+            const table = DEGREES_HEPTA[scaleKey];
+            if (!table) return 5 - scaleLen;
+            const aVJuste = table.some(([num, alt]) => num === 5 && alt === '');
+            for (let i = 0; i < table.length; i++) {
+                const [num, alt] = table[i];
+                if (num < 5 || (num === 5 && alt === '♭' && aVJuste)) continue;
+                return (i + 1) - table.length;
+            }
+            return 5 - scaleLen;
+        }
+
         // Plage de degrés acceptée pour un domino. 1 = tonique, scaleLen + 1 = I de l'octave supérieure (« 1+ »),
         // qui est le plus haut possible. 0, -1, -2… sont les degrés sous la tonique (VII-, VI-, V-…),
-        // jusqu'au I de l'octave en dessous (« 1- », degré 1 - scaleLen).
-        function plageDegres(scaleLen) {
-            return { min: 1 - scaleLen, max: scaleLen + 1 };
+        // jusqu'au V de l'octave en dessous (« 5- ») : c'est le plus grave possible.
+        function plageDegres(scaleKey, scaleLen) {
+            return { min: degreGraveMin(scaleKey, scaleLen), max: scaleLen + 1 };
         }
 
         // Règle de l'amplitude : l'écart entre le degré le plus grave et le plus aigu ne dépasse jamais une octave
@@ -1870,7 +1889,7 @@
                     }
 
                     varierPourUnicite(newDegres, attempts, maxDegDisplay);
-                    if (doitContenirBarre(currentIndex, cards.length)) newDegres = descendreSousTonique(newDegres, scaleLen);
+                    if (doitContenirBarre(currentIndex, cards.length)) newDegres = descendreSousTonique(newDegres, newScaleKey, scaleLen);
                     vSig = getVisualSignature(newScaleKey, newDegres, newRythmes, affichageMode);
                     attempts++;
                 } while (existingVisualSignatures.has(vSig) && attempts < MAX_ESSAIS_UNICITE);
@@ -1977,7 +1996,7 @@
                         }
                     }
                     varierPourUnicite(degres, attempts, maxDegDisplay);
-                    if (doitContenirBarre(i, total)) degres = descendreSousTonique(degres, scaleLen);
+                    if (doitContenirBarre(i, total)) degres = descendreSousTonique(degres, scaleKey, scaleLen);
                     vSig = getVisualSignature(scaleKey, degres, rythmes, affichageMode);
                     attempts++;
                 } while (existingVisualSignatures.has(vSig) && attempts < MAX_ESSAIS_UNICITE);
@@ -2020,7 +2039,7 @@
                 degres = ajust.degres;
 
                 varierPourUnicite(degres, attempts, maxDegDisplay);
-                if (avecBarre) degres = descendreSousTonique(degres, scaleLen);
+                if (avecBarre) degres = descendreSousTonique(degres, scaleKey, scaleLen);
                 vSig = getVisualSignature(scaleKey, degres, rythmes, affichageMode);
                 attempts++;
             } while (existingVisualSignatures.has(vSig) && attempts < MAX_ESSAIS_UNICITE);
@@ -2116,7 +2135,7 @@
             const scaleKey = getScaleKeyPourCreation();
             const scale = GAMMES[scaleKey] || GAMMES['maj'];
             const scaleLen = scale.length;
-            const plage = plageDegres(scaleLen);
+            const plage = plageDegres(scaleKey, scaleLen);
             // Saisie : un chiffre = un degré de la gamme ; chaque « - » qui le suit le descend d'une octave
             // (« 5- » = le V de l'octave en dessous) ; « 1+ » = le I de l'octave au-dessus, le plus haut possible
             // (un autre degré suivi de « + » dépasserait ce I aigu : il est ignoré).
@@ -2134,7 +2153,7 @@
                 // le chiffre lui-même doit exister dans la gamme (8 = octave pour une gamme de 7 notes)
                 if (base > scaleLen + 1) continue;
                 if (degre < plage.min || degre > plage.max) {
-                    erreur = `« ${valeur.slice(debut, i + 1)} » est impossible : le degré le plus aigu est 1+ (le I de l’octave au-dessus) et le plus grave est 1- (le I de l’octave en dessous).`;
+                    erreur = `« ${valeur.slice(debut, i + 1)} » est impossible : le degré le plus aigu est 1+ (le I de l’octave au-dessus) et le plus grave est le V de l’octave en dessous (5- dans une gamme de 7 notes).`;
                     break;
                 }
                 tokens.push(degre);
@@ -2226,7 +2245,7 @@
                     }
 
                     varierPourUnicite(degres, attempts, maxDegDisplay);
-                    if (doitContenirBarre(index, cards.length)) degres = descendreSousTonique(degres, scaleLen);
+                    if (doitContenirBarre(index, cards.length)) degres = descendreSousTonique(degres, scaleKey, scaleLen);
                     vSig = getVisualSignature(scaleKey, degres, rythmes, affichageMode);
                     attempts++;
                 } while (existingVisualSignatures.has(vSig) && attempts < MAX_ESSAIS_UNICITE);
@@ -2534,7 +2553,8 @@
             for (const item of brut) {
                 if (!item || typeof item !== 'object') return null;
                 const scaleKey = (typeof item.scaleKey === 'string' && aPropre(GAMMES, item.scaleKey)) ? item.scaleKey : 'maj';
-                const plage = plageDegres(GAMMES[scaleKey].length);
+                // Les fichiers et sauvegardes antérieurs pouvaient descendre jusqu'à 1- : on les accepte encore.
+                const plage = { min: 1 - GAMMES[scaleKey].length, max: GAMMES[scaleKey].length + 1 };
                 if (!Array.isArray(item.degres) || item.degres.length < 1 || item.degres.length > 16) return null;
                 const degres = item.degres.map(Number);
                 if (!degres.every(n => Number.isInteger(n) && n >= plage.min && n <= plage.max)) return null;
