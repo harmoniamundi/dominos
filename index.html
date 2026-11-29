@@ -164,6 +164,7 @@
             <div id="creationModalError" class="creation-degrees-error" role="alert" hidden></div>
             <div class="creation-modal-actions">
                 <button type="button" id="creationEcouterBtn" class="btn-modal btn-modal-ecouter" onclick="ecouterSaisieCreation()" title="Écouter le domino avant de le valider (un second appui l’arrête)"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Écouter</span></button>
+                <button type="button" id="creationSupprimerBtn" class="btn-modal btn-modal-supprimer" onclick="supprimerDominoEnEdition()" title="Supprimer ce domino (⌘Z pour annuler)" hidden>Supprimer</button>
                 <span class="creation-actions-espace"></span>
                 <button type="button" class="btn-modal" onclick="fermerPopupCreation()">Annuler</button>
                 <button type="button" id="creationValiderBtn" class="btn-modal btn-modal-primary" onclick="creerDominoSurMesure()">Créer</button>
@@ -2273,6 +2274,7 @@
             const numero = dominoEnEdition ? dominoEnEdition.querySelector('.domino-number')?.textContent : '';
             document.getElementById('creationModalTitle').textContent = dominoEnEdition ? `Modifier le domino ${numero}` : 'Créer un domino';
             document.getElementById('creationValiderBtn').textContent = dominoEnEdition ? 'Valider' : 'Créer';
+            document.getElementById('creationSupprimerBtn').hidden = !dominoEnEdition;
             document.getElementById('creationDegreesInput').value = dominoEnEdition ? degresVersSaisie(dominoEnEdition) : '';
             document.getElementById('creationModalError').hidden = true;
 
@@ -2371,6 +2373,16 @@
             btn._rythmes = rythmesPourSaisie(res.degres.length);
             btn._isFirstTwo = false;
             jouerMelodie(res.degres, btn);
+        }
+
+        // Bouton « Supprimer » de la fenêtre (modification seulement) : retire le domino, comme le clic droit (annulable par ⌘Z)
+        function supprimerDominoEnEdition() {
+            const card = dominoEnEdition;
+            if (!card || !card.isConnected) { fermerPopupCreation(); return; }
+            stopCurrentPlayback();
+            card.remove();
+            mettreAJourNumeros();
+            fermerPopupCreation();
         }
 
         // « Créer » (nouveau domino) ou « Valider » (domino modifié)
@@ -2703,7 +2715,7 @@
 
         // Actions qui modifient la grille : chacune devient une étape annulable
         ['ajouterDomino', 'effacerTout', 'effacerTousLesDominos', 'toggleModeApprentissage',
-         'toggleModeRythme', 'rafraichirGrille', 'creerDominoSurMesure'].forEach(nom => {
+         'toggleModeRythme', 'rafraichirGrille', 'creerDominoSurMesure', 'supprimerDominoEnEdition'].forEach(nom => {
             const original = window[nom];
             window[nom] = function (...args) {
                 let resultat;
