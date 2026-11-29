@@ -154,11 +154,11 @@
             <input type="text" id="creationDegreesInput" class="creation-degrees-input" placeholder="Ex. 13361751+ ou 5-1b3#45" autocomplete="off" autocapitalize="off" spellcheck="false">
             <div class="creation-degrees-help">
                 <strong>-</strong> après un chiffre : l’octave en dessous (<strong>5-</strong> = V grave) ·
-                <strong>1+</strong> = I de l’octave au-dessus (le plus aigu possible) ; le plus grave possible est <strong>5-</strong>.<br>
+                <strong>+</strong> après un chiffre : l’octave au-dessus (<strong>1+</strong> = I aigu, <strong>3+</strong> = III aigu…).<br>
                 <strong>b</strong> devant un chiffre : degré abaissé d’un demi-ton (<strong>b2</strong> = ♭II) ·
                 <strong>#</strong> ou <strong>d</strong> (dièse) : degré haussé (<strong>#4</strong> = <strong>d4</strong> = ♯IV).<br>
                 Quand un degré passe sous le I, une <span class="help-barre">barre jaune</span> marque le degré I.
-                L’écart entre le degré le plus grave et le plus aigu ne peut pas dépasser une octave.
+                Les dominos que vous créez ne sont pas limités à une octave (jusqu’à trois octaves au-dessus ou en dessous du I).
             </div>
             <div id="creationModalError" class="creation-degrees-error" role="alert" hidden></div>
             <div class="creation-modal-actions">
@@ -875,6 +875,7 @@
                     card._rythmes = ajust.rythmes;
                     card._degres = ajust.degres;
                     card._alts = [];
+                    card._libre = false;
                 } else {
                     let vSig = getVisualSignature(card._scaleKey, card._degres, card._rythmes, affichageMode);
                     let attempts = 0;
@@ -1013,6 +1014,14 @@
         // jusqu'au V de l'octave en dessous (« 5- ») : c'est le plus grave possible.
         function plageDegres(scaleKey, scaleLen) {
             return { min: degreGraveMin(scaleKey, scaleLen), max: scaleLen + 1 };
+        }
+
+        // Dominos créés par l'utilisateur (« Créer », card._libre) : ni plage 5- → 1+, ni règle de l'amplitude.
+        // Seule une borne de sécurité est gardée (OCTAVES_LIBRES octaves au-dessus ou en dessous du I), pour que
+        // les notes restent audibles et tiennent dans le domino. Les dominos générés gardent les règles ordinaires.
+        const OCTAVES_LIBRES = 3;
+        function plageDegresLibre(scaleLen) {
+            return { min: 1 - OCTAVES_LIBRES * scaleLen, max: 1 + OCTAVES_LIBRES * scaleLen };
         }
 
         // Règle de l'amplitude : l'écart entre le degré le plus grave et le plus aigu ne dépasse jamais une octave
@@ -1408,7 +1417,8 @@
         // Quand tous les degrés sont dans l'octave I → I, la page est inchangée : I en bas, I de l'octave en haut.
         // Dès qu'un degré passe sous la tonique, le bas du domino n'est plus la tonique : on étend l'échelle verticale
         // vers le bas pour que tous les degrés tiennent, et une barre jaune marque la hauteur du degré I.
-        // Vers le haut, rien ne dépasse le I de l'octave supérieure (« 1+ »).
+        // Vers le haut, un domino généré ne dépasse jamais le I de l'octave supérieure (« 1+ ») ; un domino créé par
+        // l'utilisateur peut monter plus haut : l'échelle verticale s'étend alors aussi vers le haut.
         const COULEUR_BARRE_TONIQUE = '#EDD155';
         // Si on lui donne les textes affichés (options.textes), la mise en page évite aussi que deux étiquettes se chevauchent :
         // quand des notes voisines sont à la même hauteur (ex. II♭ et II, tous deux affichés « II »), on écarte leurs positions
@@ -1428,7 +1438,7 @@
 
             let bas = 0;
             let haut = diviseur;
-            if (hors) {
+            if (aff.length) {
                 const positions = aff.map(a => a.pos);
                 bas = Math.min(0, ...positions);
                 haut = Math.max(0, bas + diviseur, ...positions);
@@ -1794,7 +1804,7 @@
             });
         }
 
-        function creerDominoElement(degres, index, scaleKey, rythmes, alts) {
+        function creerDominoElement(degres, index, scaleKey, rythmes, alts, libre = false) {
             const card = document.createElement('div');
             card.className = 'domino-card';
             card.title = 'Cliquer sur le numéro pour afficher sa gamme / son mode\nCliquer sur une note pour l\'écouter\nCliquer hors d\'une note pour écouter tout le domino\nDouble-clic pour réinitialiser\nClic droit pour supprimer';
@@ -1802,6 +1812,7 @@
             card._scaleKey = scaleKey;
             card._rythmes = rythmes;
             card._alts = (Array.isArray(alts) && alts.some(a => a)) ? alts : [];
+            card._libre = !!libre; // créé par l'utilisateur : pas de limite d'intervalle
             card._isFirstTwo = modeApprentissageActif ? false : (index < 2);
 
             const numSpan = document.createElement('span');
@@ -1984,6 +1995,7 @@
                 card._degres = newDegres;
                 card._rythmes = newRythmes;
                 card._alts = [];
+                card._libre = false;
                 card._isFirstTwo = modeApprentissageActif ? false : (currentIndex < 2);
                 dessinerDominoCanvas(canvas, newDegres, card);
                 mettreAJourInfoBulle(card);
@@ -2222,10 +2234,9 @@
             const scaleKey = getScaleKeyPourCreation();
             const scale = GAMMES[scaleKey] || GAMMES['maj'];
             const scaleLen = scale.length;
-            const plage = plageDegres(scaleKey, scaleLen);
+            const plage = plageDegresLibre(scaleLen); // domino créé : pas de limite d'intervalle (voir plageDegresLibre)
             // Saisie : un chiffre = un degré de la gamme ; chaque « - » qui le suit le descend d'une octave
-            // (« 5- » = le V de l'octave en dessous) ; « 1+ » = le I de l'octave au-dessus, le plus haut possible
-            // (un autre degré suivi de « + » dépasserait ce I aigu : il est ignoré).
+            // (« 5- » = le V de l'octave en dessous) ; chaque « + » le monte d'une octave (« 1+ » = le I aigu, « 3+ » = le III aigu).
             // Devant un chiffre, « b » (ou ♭) abaisse le degré d'un demi-ton et « # » (ou ♯, ou « d » pour dièse) le hausse :
             // « b2 » = II abaissé, « #4 » = « d4 » = IV haussé (altérations non diatoniques, une seule par note).
             const tokens = [];
@@ -2257,12 +2268,7 @@
                 // le chiffre lui-même doit exister dans la gamme (8 = octave pour une gamme de 7 notes)
                 if (base > scaleLen + 1) continue;
                 if (degre < plage.min || degre > plage.max) {
-                    erreur = `« ${valeur.slice(debut, i + 1)} » est impossible : le degré le plus aigu est 1+ (le I de l’octave au-dessus) et le plus grave est le V de l’octave en dessous (5- dans une gamme de 7 notes).`;
-                    break;
-                }
-                // les extrêmes ne peuvent pas être dépassés par une altération
-                if ((alt > 0 && degre === plage.max) || (alt < 0 && degre === plage.min)) {
-                    erreur = `« ${valeur.slice(debut, i + 1)} » est impossible : ${alt > 0 ? 'le I de l’octave au-dessus (1+) est le degré le plus aigu, il ne peut pas être haussé' : 'le degré le plus grave (5-) ne peut pas être abaissé'}.`;
+                    erreur = `« ${valeur.slice(debut, i + 1)} » est trop loin : un domino ne peut pas aller à plus de ${OCTAVES_LIBRES} octaves au-dessus ou en dessous du I.`;
                     break;
                 }
                 tokens.push(degre);
@@ -2273,9 +2279,6 @@
             }
             const degres = tokens;
 
-            if (!erreur && degres.length && !amplitudeValide(degres, scaleKey, scaleLen)) {
-                erreur = 'Amplitude trop grande : l’écart entre le degré le plus grave et le plus aigu ne peut pas dépasser une octave (par exemple 5-1321 est possible, 5-7 ne l’est pas).';
-            }
             if (erreur) {
                 const zone = document.getElementById('creationModalError');
                 zone.textContent = erreur;
@@ -2287,7 +2290,7 @@
 
             const index = cards.length;
             const rythmes = new Array(degres.length).fill('N');
-            const card = creerDominoElement(degres, index, scaleKey, rythmes, alts);
+            const card = creerDominoElement(degres, index, scaleKey, rythmes, alts, true);
             card._isFirstTwo = false;
             grid.appendChild(card);
             mettreAJourNumeros();
@@ -2367,6 +2370,7 @@
                 card._scaleKey = scaleKey;
                 // Apprentissage : le domino garde ses notes, donc ses altérations ; sinon tout est renouvelé
                 card._alts = (modeApprentissageActif && degres.length === card._degres.length) ? (card._alts || []) : [];
+                card._libre = !!card._libre && degres === card._degres; // notes gardées telles quelles : le domino reste « créé »
                 card._degres = degres;
                 card._rythmes = rythmes;
                 card._isFirstTwo = modeApprentissageActif ? false : (index < 2);
@@ -2478,6 +2482,7 @@
                 // altérations non diatoniques (b2, #4…) : écrites seulement si le domino en a
                 const alts = c._degres.map((_, i) => altDe(c, i));
                 if (alts.some(a => a)) d.alts = alts;
+                if (c._libre) d.libre = true; // domino créé par l'utilisateur (sans limite d'intervalle)
                 return d;
             });
         }
@@ -2512,7 +2517,7 @@
             const grid = document.getElementById('grid');
             grid.innerHTML = '';
             liste.forEach((d, i) => {
-                const card = creerDominoElement([...d.degres], i, d.scaleKey, [...d.rythmes], d.alts ? [...d.alts] : []);
+                const card = creerDominoElement([...d.degres], i, d.scaleKey, [...d.rythmes], d.alts ? [...d.alts] : [], d.libre === true);
                 if (typeof d.firstTwo === 'boolean') {
                     card._isFirstTwo = d.firstTwo;
                     dessinerDominoCanvas(card.querySelector('canvas'), card._degres, card);
@@ -2795,11 +2800,13 @@
                 if (!item || typeof item !== 'object') return null;
                 const scaleKey = (typeof item.scaleKey === 'string' && aPropre(GAMMES, item.scaleKey)) ? item.scaleKey : 'maj';
                 // Les fichiers et sauvegardes antérieurs pouvaient descendre jusqu'à 1- : on les accepte encore.
-                const plage = { min: 1 - GAMMES[scaleKey].length, max: GAMMES[scaleKey].length + 1 };
+                // Les dominos créés par l'utilisateur (libre) n'ont pas ces limites, seulement la borne de sécurité.
+                const libre = item.libre === true;
+                const plage = libre ? plageDegresLibre(GAMMES[scaleKey].length) : { min: 1 - GAMMES[scaleKey].length, max: GAMMES[scaleKey].length + 1 };
                 if (!Array.isArray(item.degres) || item.degres.length < 1 || item.degres.length > 16) return null;
                 const degres = item.degres.map(Number);
                 if (!degres.every(n => Number.isInteger(n) && n >= plage.min && n <= plage.max)) return null;
-                if (!amplitudeValide(degres, scaleKey, GAMMES[scaleKey].length)) return null;
+                if (!libre && !amplitudeValide(degres, scaleKey, GAMMES[scaleKey].length)) return null;
                 const rythmesValides = Array.isArray(item.rythmes) && item.rythmes.length === degres.length &&
                     item.rythmes.every(r => typeof r === 'string' && aPropre(RHYTHM_EIGHTH_VALUES, r));
                 const d = {
@@ -2808,6 +2815,7 @@
                     rythmes: rythmesValides ? [...item.rythmes] : new Array(degres.length).fill('N'),
                     firstTwo: item.firstTwo === true
                 };
+                if (libre) d.libre = true;
                 // altérations non diatoniques : -1, 0 ou +1 par note (absentes ou illisibles = aucune)
                 if (Array.isArray(item.alts) && item.alts.length === degres.length) {
                     const alts = item.alts.map(a => (Number(a) === 1 ? 1 : Number(a) === -1 ? -1 : 0));
