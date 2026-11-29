@@ -127,7 +127,7 @@
             <div class="btn-group">
                 <button type="button" id="btnSauvegardes" class="btn-saves" onclick="basculerMenuSauvegardes()" aria-haspopup="dialog" title="Sauvegardes : grilles enregistrées dans ce navigateur">
                     <span id="saves-label" class="saves-label">Sauvegardes</span>
-                    <span class="saves-caret">▾</span>
+                    <span class="saves-right"><span id="saves-sync-dot" class="sg-dot" hidden aria-hidden="true"></span><span class="saves-caret">▾</span></span>
                 </button>
                 <button type="button" class="btn btn-slate" onclick="exporterGrille()" title="Exporter la grille en cours dans un fichier .json">Exporter</button>
                 <button type="button" class="btn btn-slate" onclick="document.getElementById('import-file').click()" title="Importer une grille depuis un fichier .json">Importer</button>
@@ -151,10 +151,12 @@
                 <div><strong>Tonique :</strong> <span id="creationTonique"></span></div>
             </div>
             <label for="creationDegreesInput" class="creation-degrees-label">Degrés à afficher, dans l’ordre :</label>
-            <input type="text" id="creationDegreesInput" class="creation-degrees-input" placeholder="Ex. 13361751+ ou 5-13211" autocomplete="off">
+            <input type="text" id="creationDegreesInput" class="creation-degrees-input" placeholder="Ex. 13361751+ ou 5-1b3#45" autocomplete="off" autocapitalize="off" spellcheck="false">
             <div class="creation-degrees-help">
                 <strong>-</strong> après un chiffre : l’octave en dessous (<strong>5-</strong> = V grave) ·
                 <strong>1+</strong> = I de l’octave au-dessus (le plus aigu possible) ; le plus grave possible est <strong>5-</strong>.<br>
+                <strong>b</strong> devant un chiffre : degré abaissé d’un demi-ton (<strong>b2</strong> = ♭II) ·
+                <strong>#</strong> ou <strong>d</strong> (dièse) : degré haussé (<strong>#4</strong> = <strong>d4</strong> = ♯IV).<br>
                 Quand un degré passe sous le I, une <span class="help-barre">barre jaune</span> marque le degré I.
                 L’écart entre le degré le plus grave et le plus aigu ne peut pas dépasser une octave.
             </div>
@@ -172,7 +174,70 @@
                 <span class="sg-title">Sauvegardes</span>
                 <button type="button" class="modal-close" onclick="fermerMenuSauvegardes()" title="Fermer (Échap)" aria-label="Fermer"><svg class="icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
             </div>
+            <div class="sg-searchbar">
+                <div class="sg-search">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+                    <input type="search" id="saved-grids-search" autocomplete="off" spellcheck="false" placeholder="Rechercher…" aria-label="Rechercher une grille sauvegardée" oninput="rechercherSauvegardes(this.value)" onkeydown="toucheRechercheSauvegardes(event)">
+                    <button type="button" id="saved-grids-search-clear" hidden onclick="effacerRechercheSauvegardes()" title="Effacer la recherche" aria-label="Effacer la recherche">×</button>
+                </div>
+                <button type="button" class="sg-btn" onclick="nouveauDossier()" title="Créer un dossier pour ranger les grilles">＋ Dossier</button>
+            </div>
             <div id="saved-grids-dropdown" class="sg-list"></div>
+            <div class="sg-backup">
+                <div class="sg-backup-head">
+                    <span class="sg-backup-title" title="Toutes les grilles sauvegardées dans ce navigateur, avec leurs dossiers, dans un seul fichier : à garder en lieu sûr pour ne rien perdre si le cache du navigateur est vidé">Copie de sécurité</span>
+                    <span id="saved-grids-backup-info"></span>
+                </div>
+                <div class="sg-backup-btns">
+                    <button type="button" class="sg-btn" onclick="exporterToutesSauvegardes()" title="Enregistrer toutes les grilles sauvegardées (et leurs dossiers) dans un seul fichier .json">Tout exporter</button>
+                    <button type="button" class="sg-btn" onclick="document.getElementById('backup-file').click()" title="Ajouter aux sauvegardes les grilles d'une copie de sécurité (rien n'est écrasé)">Restaurer…</button>
+                    <input type="file" id="backup-file" accept=".json,application/json" hidden onchange="importerFichierCopie(this)">
+                </div>
+            </div>
+            <details class="sg-sync" id="saved-grids-sync">
+                <summary><span class="sg-backup-title">Synchronisation</span><span id="saved-grids-sync-status"></span></summary>
+                <div class="sg-sync-body">
+                    <div id="saved-grids-sync-note" class="sg-sync-alert" hidden></div>
+                    <div class="sg-sync-block">
+                        <div class="sg-sync-h">Avec un fichier <span>iCloud Drive, Dropbox, clé USB…</span></div>
+                        <div class="sg-backup-btns">
+                            <button type="button" class="sg-btn" onclick="choisirFichierSync()" title="Lire le fichier de synchronisation et fusionner : la version la plus récente de chaque grille l'emporte, les suppressions sont reportées">1. Lire le fichier…</button>
+                            <button type="button" id="sync-file-save" class="sg-btn" onclick="enregistrerFichierSync()" title="Enregistrer le fichier de synchronisation, à la place de l'ancien (la première fois : pour le créer)">2. Enregistrer</button>
+                            <input type="file" id="sync-file-input" accept=".json,application/json" hidden onchange="lireFichierSync(this)">
+                        </div>
+                        <div id="saved-grids-sync-file-info" class="sg-sync-info"></div>
+                    </div>
+                    <div class="sg-sync-block">
+                        <div class="sg-sync-h">Automatique avec GitHub <span>dépôt privé</span></div>
+                        <div id="sync-gh-off" class="sg-sync-form">
+                            <input type="text" id="sync-gh-repo" placeholder="utilisateur/dépôt" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Dépôt GitHub">
+                            <input type="text" id="sync-gh-path" placeholder="dominos-sauvegardes.json" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Fichier dans le dépôt">
+                            <input type="password" id="sync-gh-token" placeholder="Jeton (github_pat_…) ou code de configuration" autocomplete="off" aria-label="Jeton d'accès ou code de configuration">
+                            <button type="button" class="sg-btn sg-btn-go" onclick="activerSyncGithub()">Activer sur cet appareil</button>
+                            <details class="sg-help">
+                                <summary>Comment faire ?</summary>
+                                <ol>
+                                    <li>Sur github.com, créez un <b>dépôt privé</b> vide (par exemple « dominos-donnees »). Celui de Chord Scales convient aussi : les Dominos y utilisent leur propre fichier.</li>
+                                    <li>Créez un jeton : <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings › Developer settings › Fine-grained tokens › Generate new token</a>.</li>
+                                    <li><i>Repository access</i> : <b>Only select repositories</b> › ce dépôt. <i>Permissions</i> › <i>Contents</i> : <b>Read and write</b>. Durée au choix (à l'échéance, il faudra un nouveau jeton).</li>
+                                    <li>Collez le dépôt et le jeton ici, puis « Activer ». Le fichier est créé s'il n'existe pas.</li>
+                                    <li>Sur vos autres appareils : « Copier le code » ici, puis collez ce code dans le champ « Jeton » là-bas (dans la webapp elle-même, pas dans Safari). Un code copié dans Chord Scales marche aussi.</li>
+                                </ol>
+                                <p>Le jeton reste dans ce navigateur et ne donne accès qu'à ce dépôt. La synchronisation se fait à l'ouverture, à chaque sauvegarde et au retour dans l'appli.</p>
+                            </details>
+                        </div>
+                        <div id="sync-gh-on" hidden>
+                            <div id="sync-gh-where" class="sg-sync-where"></div>
+                            <div id="sync-gh-state" class="sg-sync-info"></div>
+                            <div class="sg-backup-btns">
+                                <button type="button" class="sg-btn" onclick="synchroniserMaintenant()">Synchroniser</button>
+                                <button type="button" class="sg-btn" onclick="copierCodeSync()" title="Copier un code pour activer la synchronisation sur un autre appareil (contient le jeton)">Copier le code</button>
+                                <button type="button" class="sg-btn" onclick="desactiverSyncGithub()">Désactiver</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </details>
         </div>
     </div>
 
@@ -181,6 +246,10 @@
         <input id="grid-title-input" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Titre de la grille" aria-label="Titre de la grille" title="Titre de la grille (Entrée pour valider, Échap pour annuler)" class="grid-title-input" hidden
                onblur="validerTitre(this.value)"
                onkeydown="if(event.key==='Enter'){this.blur();}else if(event.key==='Escape'){this.value=nomGrilleChargee||'';this.blur();}">
+        <button type="button" id="btnSauverGrille" class="btn-save-grid" hidden onmousedown="event.preventDefault()" onclick="sauverGrilleCourante()" title="Sauvegarder la grille (⌘S)" aria-label="Sauvegarder la grille">
+            <svg class="save-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <svg class="save-ok" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        </button>
     </div>
 
     <table class="print-frame" role="presentation">
@@ -190,6 +259,8 @@
     </table>
     </main>
 
+    <script src="app/saved-library.js"></script>
+    <script src="app/saved-sync.js"></script>
     <script>
         let audioCtx = null;
         let convolverNode = null;
@@ -556,41 +627,46 @@
             return degres.join(',');
         }
 
-        function mefifierAjusterEighthsStrict(rythmes, degres) {
+        // alts (facultatif) : altérations des notes (voir card._alts), gardées alignées sur les degrés retenus
+        function mefifierAjusterEighthsStrict(rythmes, degres, alts) {
             let n = Math.min(rythmes.length, degres.length);
             let totalEighths = 0;
             let finalRythmes = [];
             let finalDegres = [];
+            let finalAlts = [];
+            const altsSrc = Array.isArray(alts) ? alts : [];
+            const garder = (r, i, eighths) => { finalRythmes.push(r); finalDegres.push(degres[i]); finalAlts.push(altsSrc[i] || 0); totalEighths += eighths; };
 
             for (let i = 0; i < n; i++) {
                 let r = rythmes[i];
                 let val = RHYTHM_EIGHTH_VALUES[r] || 2;
 
                 if (totalEighths + val <= 8) {
-                    finalRythmes.push(r);
-                    finalDegres.push(degres[i]);
-                    totalEighths += val;
+                    garder(r, i, val);
                 } else {
                     let diff = 8 - totalEighths;
-                    if (diff === 4) { finalRythmes.push('B'); finalDegres.push(degres[i]); totalEighths += 4; }
-                    else if (diff === 3) { finalRythmes.push('NP'); finalDegres.push(degres[i]); totalEighths += 3; }
-                    else if (diff === 2) { finalRythmes.push('N'); finalDegres.push(degres[i]); totalEighths += 2; }
-                    else if (diff === 1) { finalRythmes.push('C'); finalDegres.push(degres[i]); totalEighths += 1; }
+                    if (diff === 4) garder('B', i, 4);
+                    else if (diff === 3) garder('NP', i, 3);
+                    else if (diff === 2) garder('N', i, 2);
+                    else if (diff === 1) garder('C', i, 1);
                     break;
                 }
                 if (totalEighths === 8) break;
             }
 
+            // mesure incomplète : la dernière note est répétée (avec son altération)
             while (totalEighths < 8) {
                 let diff = 8 - totalEighths;
                 let lastDeg = finalDegres.length > 0 ? finalDegres[finalDegres.length - 1] : 1;
-                if (diff >= 4) { finalRythmes.push('B'); finalDegres.push(lastDeg); totalEighths += 4; }
-                else if (diff === 3) { finalRythmes.push('NP'); finalDegres.push(lastDeg); totalEighths += 3; }
-                else if (diff === 2) { finalRythmes.push('N'); finalDegres.push(lastDeg); totalEighths += 2; }
-                else if (diff === 1) { finalRythmes.push('C'); finalDegres.push(lastDeg); totalEighths += 1; }
+                let lastAlt = finalAlts.length > 0 ? finalAlts[finalAlts.length - 1] : 0;
+                const ajouter = (r, v) => { finalRythmes.push(r); finalDegres.push(lastDeg); finalAlts.push(lastAlt); totalEighths += v; };
+                if (diff >= 4) ajouter('B', 4);
+                else if (diff === 3) ajouter('NP', 3);
+                else if (diff === 2) ajouter('N', 2);
+                else if (diff === 1) ajouter('C', 1);
             }
 
-            return { rythmes: finalRythmes, degres: finalDegres };
+            return { rythmes: finalRythmes, degres: finalDegres, alts: finalAlts.some(a => a) ? finalAlts : [] };
         }
 
         function mettreAJourInfoBulle(card) {
@@ -798,6 +874,7 @@
                     existingVisualSignatures.add(vSig);
                     card._rythmes = ajust.rythmes;
                     card._degres = ajust.degres;
+                    card._alts = [];
                 } else {
                     let vSig = getVisualSignature(card._scaleKey, card._degres, card._rythmes, affichageMode);
                     let attempts = 0;
@@ -953,17 +1030,28 @@
             return ((n % m) + m) % m;
         }
 
-        // Retourne l'étiquette du degré et sa hauteur (0 = tonique) dans le domino, ainsi que le diviseur vertical
-        function getDegreAffichage(scaleKey, degre, scaleLen) {
+        // Altérations non diatoniques posées à la création d'un domino (« b2 », « #4 », « d4 ») : une par note, -1 (abaissée
+        // d'un demi-ton), 0 ou +1 (haussée), dans card._alts, aligné sur card._degres (absent = aucune altération).
+        function altDe(card, index) {
+            const a = card && Array.isArray(card._alts) ? card._alts[index] : 0;
+            return (a === 1 || a === -1) ? a : 0;
+        }
+        const SYMBOLE_ALT = { '-2': '♭♭', '-1': '♭', '0': '', '1': '♯', '2': '♯♯' };
+
+        // Retourne l'étiquette du degré et sa hauteur (0 = tonique) dans le domino, ainsi que le diviseur vertical.
+        // alt : altération non diatonique de la note ; elle s'écrit devant le chiffre (♭II, ♯IV) et ne change pas la hauteur
+        // du degré dans le domino. Pour les gammes qui écrivent déjà leurs altérations (♭VII du bebop…), les deux s'additionnent.
+        function getDegreAffichage(scaleKey, degre, scaleLen, alt = 0) {
             const table = DEGREES_HEPTA[scaleKey];
             if (!table) {
-                return { texte: toRoman(degre, scaleLen), pos: degre - 1, diviseur: scaleLen };
+                return { texte: SYMBOLE_ALT[alt] + toRoman(degre, scaleLen), pos: degre - 1, diviseur: scaleLen };
             }
             const idx = modPositif(degre - 1, table.length);
             const octave = Math.floor((degre - 1) / table.length);
-            const [num, alt] = table[idx];
+            const [num, altGamme] = table[idx];
+            const net = (GAMMES_AVEC_ALTERATIONS.has(scaleKey) ? (altGamme === '♭' ? -1 : altGamme === '♯' ? 1 : 0) : 0) + alt;
             return {
-                texte: (GAMMES_AVEC_ALTERATIONS.has(scaleKey) ? alt : '') + toRoman(num, 7),
+                texte: SYMBOLE_ALT[Math.max(-2, Math.min(2, net))] + toRoman(num, 7),
                 pos: octave * 7 + (num - 1),
                 diviseur: 7
             };
@@ -998,23 +1086,19 @@
             }
 
             const targetLetter = (root.letter + letterStep) % 7;
-            const targetPitch  = (root.pitch + scale[scaleIndex]) % 12;
+            // une note altérée (♭2, ♯4…) garde le nom de son degré (Ré → Ré♭, Fa → Fa♯)
+            const targetPitch  = modPositif(root.pitch + scale[scaleIndex] + altDe(card, index), 12);
 
-            const basePitch = LETTER_PITCHES[targetLetter];
-            let diff = (targetPitch - basePitch + 12) % 12;
-
-            let accidental = '';
+            // écart (en demi-tons, de -6 à +5) entre la note voulue et la lettre naturelle
+            const ecart = (lettre) => { const d = modPositif(targetPitch - LETTER_PITCHES[modPositif(lettre, 7)], 12); return d > 6 ? d - 12 : d; };
             let extraStep = 0;
-            if (diff === 1) accidental = '♯';
-            else if (diff === 2) {
-                accidental = '♯';
-                extraStep = 1;
+            let diff = ecart(targetLetter);
+            // double altération (Mi♭♭, Si♯♯…) : on écrit la note voisine (Ré, Do♯…), plus lisible
+            while (Math.abs(diff) > 1 && Math.abs(extraStep) < 2) {
+                extraStep += (diff > 0) ? 1 : -1;
+                diff = ecart(targetLetter + extraStep);
             }
-            else if (diff === 11) accidental = '♭';
-            else if (diff === 10) {
-                accidental = '♭';
-                extraStep = -1;
-            }
+            const accidental = diff === 1 ? '♯' : (diff === -1 ? '♭' : '');
 
             const absoluteOctave = 4 + Math.floor((root.letter + letterStep) / 7) + octaveOffset;
             const noteDiatonicIndex = (absoluteOctave * 7) + targetLetter + extraStep;
@@ -1118,7 +1202,7 @@
 
             const octave = Math.floor((degre - 1) / scale.length);
             const scaleIndex = modPositif(degre - 1, scale.length);
-            const semitone = tonicOffset + transOffset + scale[scaleIndex] + (octave * 12);
+            const semitone = tonicOffset + transOffset + scale[scaleIndex] + (octave * 12) + altDe(card, index);
 
             const rootFreq = 261.63;
             return rootFreq * Math.pow(2, semitone / 12);
@@ -1409,11 +1493,12 @@
                     rythmesCourants = new Array(degres.length).fill('C');
                 } else if (modeRythmiqueActif) {
                     let baseRythmes = card._rythmes ? [...card._rythmes] : new Array(degres.length).fill('N');
-                    let ajust = mefifierAjusterEighthsStrict(baseRythmes, degres);
+                    let ajust = mefifierAjusterEighthsStrict(baseRythmes, degres, card._alts);
                     rythmesCourants = ajust.rythmes;
                     degres = ajust.degres;
                     card._rythmes = rythmesCourants;
                     card._degres = degres;
+                    card._alts = ajust.alts;
                 } else {
                     rythmesCourants = new Array(degres.length).fill('N');
                 }
@@ -1665,7 +1750,7 @@
                 const texteDe = (degre, i) => {
                     if (modeAffichage === 'notes') return getNoteInfo(degre, card, false, i, degres).name;
                     if (modeAffichage === 'lettres') return getNoteInfo(degre, card, true, i, degres).name;
-                    return getDegreAffichage(scaleKeyDessin, degre, scaleLen).texte;
+                    return getDegreAffichage(scaleKeyDessin, degre, scaleLen, altDe(card, i)).texte;
                 };
                 const mise = disposerDominoDegres(degres, scaleKeyDessin, scaleLen, w, h, {
                     textes: degres.map(texteDe),
@@ -1709,13 +1794,14 @@
             });
         }
 
-        function creerDominoElement(degres, index, scaleKey, rythmes) {
+        function creerDominoElement(degres, index, scaleKey, rythmes, alts) {
             const card = document.createElement('div');
             card.className = 'domino-card';
             card.title = 'Cliquer sur le numéro pour afficher sa gamme / son mode\nCliquer sur une note pour l\'écouter\nCliquer hors d\'une note pour écouter tout le domino\nDouble-clic pour réinitialiser\nClic droit pour supprimer';
             card._degres = degres;
             card._scaleKey = scaleKey;
             card._rythmes = rythmes;
+            card._alts = (Array.isArray(alts) && alts.some(a => a)) ? alts : [];
             card._isFirstTwo = modeApprentissageActif ? false : (index < 2);
 
             const numSpan = document.createElement('span');
@@ -1897,6 +1983,7 @@
                 card._scaleKey = newScaleKey;
                 card._degres = newDegres;
                 card._rythmes = newRythmes;
+                card._alts = [];
                 card._isFirstTwo = modeApprentissageActif ? false : (currentIndex < 2);
                 dessinerDominoCanvas(canvas, newDegres, card);
                 mettreAJourInfoBulle(card);
@@ -2139,12 +2226,29 @@
             // Saisie : un chiffre = un degré de la gamme ; chaque « - » qui le suit le descend d'une octave
             // (« 5- » = le V de l'octave en dessous) ; « 1+ » = le I de l'octave au-dessus, le plus haut possible
             // (un autre degré suivi de « + » dépasserait ce I aigu : il est ignoré).
+            // Devant un chiffre, « b » (ou ♭) abaisse le degré d'un demi-ton et « # » (ou ♯, ou « d » pour dièse) le hausse :
+            // « b2 » = II abaissé, « #4 » = « d4 » = IV haussé (altérations non diatoniques, une seule par note).
             const tokens = [];
+            const alts = [];
             let erreur = '';
+            let altEnAttente = 0, debutAlt = -1;
             for (let i = 0; i < valeur.length && tokens.length < 9; i++) {
-                if (!/[1-9]/.test(valeur[i])) continue;
-                const debut = i;
-                const base = parseInt(valeur[i], 10);
+                const c = valeur[i];
+                if (/[b♭#♯dD]/.test(c)) {
+                    const a = /[b♭]/.test(c) ? -1 : 1;
+                    if (altEnAttente) {
+                        erreur = `« ${valeur.slice(debutAlt, i + 1)} » : une seule altération par degré (♭ ou ♯), juste devant son chiffre.`;
+                        break;
+                    }
+                    altEnAttente = a;
+                    debutAlt = i;
+                    continue;
+                }
+                if (!/[1-9]/.test(c)) { if (!/\s/.test(c)) altEnAttente = 0; continue; }
+                const debut = altEnAttente ? debutAlt : i;
+                const alt = altEnAttente;
+                altEnAttente = 0;
+                const base = parseInt(c, 10);
                 let degre = base;
                 while (i + 1 < valeur.length && /[+\-−–]/.test(valeur[i + 1])) {
                     degre += (valeur[i + 1] === '+') ? scaleLen : -scaleLen;
@@ -2156,7 +2260,16 @@
                     erreur = `« ${valeur.slice(debut, i + 1)} » est impossible : le degré le plus aigu est 1+ (le I de l’octave au-dessus) et le plus grave est le V de l’octave en dessous (5- dans une gamme de 7 notes).`;
                     break;
                 }
+                // les extrêmes ne peuvent pas être dépassés par une altération
+                if ((alt > 0 && degre === plage.max) || (alt < 0 && degre === plage.min)) {
+                    erreur = `« ${valeur.slice(debut, i + 1)} » est impossible : ${alt > 0 ? 'le I de l’octave au-dessus (1+) est le degré le plus aigu, il ne peut pas être haussé' : 'le degré le plus grave (5-) ne peut pas être abaissé'}.`;
+                    break;
+                }
                 tokens.push(degre);
+                alts.push(alt);
+            }
+            if (!erreur && altEnAttente) {
+                erreur = `« ${valeur.slice(debutAlt)} » : l’altération doit être suivie du chiffre du degré (par exemple b2 ou #4).`;
             }
             const degres = tokens;
 
@@ -2174,7 +2287,7 @@
 
             const index = cards.length;
             const rythmes = new Array(degres.length).fill('N');
-            const card = creerDominoElement(degres, index, scaleKey, rythmes);
+            const card = creerDominoElement(degres, index, scaleKey, rythmes, alts);
             card._isFirstTwo = false;
             grid.appendChild(card);
             mettreAJourNumeros();
@@ -2252,6 +2365,8 @@
 
                 existingVisualSignatures.add(vSig);
                 card._scaleKey = scaleKey;
+                // Apprentissage : le domino garde ses notes, donc ses altérations ; sinon tout est renouvelé
+                card._alts = (modeApprentissageActif && degres.length === card._degres.length) ? (card._alts || []) : [];
                 card._degres = degres;
                 card._rythmes = rythmes;
                 card._isFirstTwo = modeApprentissageActif ? false : (index < 2);
@@ -2332,7 +2447,8 @@
         // =====================================================================
         // Annuler / Rétablir, sauvegardes, export / import (.json)
         // Même fonctionnement que Chord Scales : historique de 100 étapes (⌘Z / ⌘⇧Z), fenêtre « Sauvegardes »
-        // déplaçable, « Sauvegarder sous… », Exporter / Importer un fichier .json (lecture sécurisée).
+        // déplaçable (dossiers, recherche, copie de sécurité, synchronisation), disquette à côté du titre (⌘S),
+        // Exporter / Importer un fichier .json (lecture sécurisée).
         // =====================================================================
         const CLE_SAUVEGARDES = 'dominosSavedGrids';
         const LIMITE_ANNULER = 100;
@@ -2352,12 +2468,18 @@
 
         // --- Lecture de l'état courant ---
         function serialiserDominos() {
-            return lireCartes().map(c => ({
-                degres: [...c._degres],
-                scaleKey: c._scaleKey,
-                rythmes: [...(c._rythmes || new Array(c._degres.length).fill('N'))],
-                firstTwo: !!c._isFirstTwo
-            }));
+            return lireCartes().map(c => {
+                const d = {
+                    degres: [...c._degres],
+                    scaleKey: c._scaleKey,
+                    rythmes: [...(c._rythmes || new Array(c._degres.length).fill('N'))],
+                    firstTwo: !!c._isFirstTwo
+                };
+                // altérations non diatoniques (b2, #4…) : écrites seulement si le domino en a
+                const alts = c._degres.map((_, i) => altDe(c, i));
+                if (alts.some(a => a)) d.alts = alts;
+                return d;
+            });
         }
 
         // Réglages enregistrés avec une grille (sauvegarde et export)
@@ -2390,7 +2512,7 @@
             const grid = document.getElementById('grid');
             grid.innerHTML = '';
             liste.forEach((d, i) => {
-                const card = creerDominoElement([...d.degres], i, d.scaleKey, [...d.rythmes]);
+                const card = creerDominoElement([...d.degres], i, d.scaleKey, [...d.rythmes], d.alts ? [...d.alts] : []);
                 if (typeof d.firstTwo === 'boolean') {
                     card._isFirstTwo = d.firstTwo;
                     dessinerDominoCanvas(card.querySelector('canvas'), card._degres, card);
@@ -2487,24 +2609,127 @@
         });
 
         // --- Sauvegardes (stockées dans le navigateur) ---
-        function lireSauvegardes() {
-            try { return JSON.parse(localStorage.getItem(CLE_SAUVEGARDES)) || {}; }
-            catch (e) { return {}; }
+        // Même système que Chord Scales (app/saved-library.js et app/saved-sync.js) : dossiers, recherche filtrante,
+        // copie de sécurité de toutes les sauvegardes en un seul fichier, synchronisation facultative entre appareils
+        // (avec un fichier, ou automatique avec un dépôt GitHub privé).
+        // Une sauvegarde : { grid: [dominos], settings, folder?, savedAt? }. Les sauvegardes d'avant (champ « dominos »)
+        // sont relues telles quelles et réécrites au nouveau format à la prochaine écriture.
+        const CLE_DOSSIERS = 'dominosSavedFolders';
+        const CLE_DOSSIERS_REPLIES = 'dominosSavedFoldersCollapsed';
+        const CLE_SYNC_META = 'dominosSyncMeta';
+        const CLE_SYNC_GITHUB = 'dominosSyncGithub';
+        const CLE_SYNC_FICHIER = 'dominosSyncFileName';
+        const CLE_DERNIERE_COPIE = 'dominosBackupLastAt';
+
+        function entreeAuFormat(e) {
+            if (Array.isArray(e)) return { grid: e, settings: null };
+            if (!e || typeof e !== 'object') return null;
+            if (!Array.isArray(e.grid) && Array.isArray(e.dominos)) {
+                const { dominos, ...reste } = e;
+                return { ...reste, grid: dominos };
+            }
+            return e;
         }
 
-        function ecrireSauvegardes(saved) {
-            try { localStorage.setItem(CLE_SAUVEGARDES, JSON.stringify(saved)); return true; }
-            catch (e) { return false; }
+        function lireSauvegardes() {
+            let brut = {};
+            try { brut = JSON.parse(localStorage.getItem(CLE_SAUVEGARDES)) || {}; } catch (e) { brut = {}; }
+            if (!brut || typeof brut !== 'object' || Array.isArray(brut)) return {};
+            const out = {};
+            Object.keys(brut).forEach(k => { const e = entreeAuFormat(brut[k]); if (e) out[k] = e; });
+            return out;
+        }
+
+        function lireDossiers() {
+            try { const f = JSON.parse(localStorage.getItem(CLE_DOSSIERS)); return Array.isArray(f) ? f : []; }
+            catch (e) { return []; }
+        }
+
+        function lireSyncMeta() {
+            try { return svsCleanMeta(JSON.parse(localStorage.getItem(CLE_SYNC_META))); } catch (e) { return svsCleanMeta(null); }
+        }
+
+        // Écrit les sauvegardes (et, si donnée, la liste des dossiers). Renvoie false si le navigateur refuse.
+        // Chaque changement est noté pour la synchronisation (date de la grille, suppressions, dossiers).
+        // opts.track === false : écriture du résultat d'une synchronisation (opts.meta), qui ne compte pas comme un changement.
+        function ecrireBibliotheque(saved, folders, opts) {
+            const o = opts || {};
+            try {
+                const dossiers = folders || lireDossiers();
+                let aStocker = saved, meta = o.meta || lireSyncMeta();
+                if (o.track !== false) {
+                    const t = svsTrack(lireSauvegardes(), lireDossiers(), saved, dossiers, meta, Date.now());
+                    aStocker = t.saved; meta = t.meta;
+                }
+                localStorage.setItem(CLE_SAUVEGARDES, JSON.stringify(aStocker));
+                localStorage.setItem(CLE_DOSSIERS, JSON.stringify(slFolderList(aStocker, dossiers)));
+                localStorage.setItem(CLE_SYNC_META, JSON.stringify(meta));
+            } catch (e) {
+                alert("Impossible d'enregistrer les sauvegardes (stockage du navigateur plein ou refusé).");
+                return false;
+            }
+            if (o.track !== false) syncBientot();
+            return true;
+        }
+
+        // --- Icône disquette à côté du titre : visible dès qu'une grille a un titre ; bleue = modifications non sauvegardées ---
+        let signaturesSauvees = {};
+        function signatureEtat() {
+            try { return JSON.stringify({ g: serialiserDominos(), s: collecterReglages() }); } catch (e) { return ''; }
+        }
+        function marquerSauvee(nom) { if (nom) signaturesSauvees[nom] = signatureEtat(); }
+
+        function rafraichirDisquette() {
+            const btn = document.getElementById('btnSauverGrille');
+            if (!btn) return;
+            const nom = nomGrilleChargee;
+            btn.hidden = !nom;
+            if (!nom) return;
+            const propre = signaturesSauvees[nom] === signatureEtat() && !!lireSauvegardes()[nom];
+            btn.classList.toggle('is-dirty', !propre);
+            const tip = propre ? `Grille « ${nom} » sauvegardée (⌘S)` : 'Sauvegarder la grille (modifications non enregistrées) (⌘S)';
+            if (btn.title !== tip) { btn.title = tip; btn.setAttribute('aria-label', tip); }
+        }
+
+        // Après chaque action (clic, menu, touche), la disquette se remet à jour.
+        let disquetteT = null;
+        function disquetteBientot() { clearTimeout(disquetteT); disquetteT = setTimeout(rafraichirDisquette, 30); }
+        ['click', 'change', 'keyup'].forEach(t => document.addEventListener(t, disquetteBientot, true));
+
+        // Un clic sur la disquette (ou ⌘S) enregistre la grille et ses réglages sous le titre affiché.
+        function sauverGrilleCourante() {
+            const nom = nomGrilleChargee;
+            if (!nom) { sauvegarderSous(); return; }
+            if (lireCartes().length === 0) { alert('La grille est vide : rien à sauvegarder.'); return; }
+            const saved = lireSauvegardes();
+            if (saved[nom] && !(nom in signaturesSauvees) &&
+                !confirm(`Une grille « ${nom} » existe déjà dans les sauvegardes : la remplacer ?`)) return;
+            saved[nom] = slMakeEntry(saved[nom], serialiserDominos(), collecterReglages(), Date.now()); // garde son dossier
+            if (!ecrireBibliotheque(saved)) return;
+            marquerSauvee(nom);
+            rendreMenuSauvegardes();
+            rafraichirDisquette();
+            const btn = document.getElementById('btnSauverGrille');
+            if (btn) {
+                btn.classList.add('just-saved'); // coche verte un court instant
+                clearTimeout(btn._flashT);
+                btn._flashT = setTimeout(() => btn.classList.remove('just-saved'), 1300);
+            }
         }
 
         function sauvegarderSous() {
-            if (lireCartes().length === 0) return;
-            const nom = prompt('Nom de la grille à sauvegarder :', '');
+            if (lireCartes().length === 0) { alert('La grille est vide : rien à sauvegarder.'); return; }
+            const brut = prompt('Nom de la grille à sauvegarder :', '');
+            const nom = brut ? brut.trim().slice(0, 80) : '';
             if (!nom) return;
             const saved = lireSauvegardes();
-            saved[nom] = { dominos: serialiserDominos(), settings: collecterReglages() };
-            if (!ecrireSauvegardes(saved)) { alert("Impossible d'enregistrer la grille."); return; }
+            if (saved[nom] && !confirm(`Une grille « ${nom} » existe déjà dans les sauvegardes : la remplacer ?`)) return;
+            // une nouvelle sauvegarde se range dans le dossier de la grille chargée (une variante reste à côté de l'original)
+            const depuis = saved[nom] || (nomGrilleChargee && saved[nomGrilleChargee]) || null;
+            saved[nom] = slMakeEntry(depuis, serialiserDominos(), collecterReglages(), Date.now());
+            if (!ecrireBibliotheque(saved)) return;
             nomGrilleChargee = nom;
+            marquerSauvee(nom);
             rendreMenuSauvegardes();
             majNomGrille();
         }
@@ -2515,9 +2740,11 @@
             const saved = lireSauvegardes();
             if (!nom || !saved[nom]) { sauvegarderSous(); return; }
             if (lireCartes().length === 0) return;
-            saved[nom] = { dominos: serialiserDominos(), settings: collecterReglages() };
-            if (!ecrireSauvegardes(saved)) { alert("Impossible d'enregistrer la grille."); return; }
+            saved[nom] = slMakeEntry(saved[nom], serialiserDominos(), collecterReglages(), Date.now()); // garde son dossier
+            if (!ecrireBibliotheque(saved)) return;
+            marquerSauvee(nom);
             rendreMenuSauvegardes();
+            rafraichirDisquette();
         }
 
         function supprimerSauvegarde(nom) {
@@ -2525,8 +2752,10 @@
             if (!confirm(`Supprimer la grille « ${nom} » ?`)) return;
             const saved = lireSauvegardes();
             delete saved[nom];
-            ecrireSauvegardes(saved);
+            delete signaturesSauvees[nom];
+            ecrireBibliotheque(saved);
             rendreMenuSauvegardes();
+            rafraichirDisquette();
         }
 
         function chargerGrilleSauvegardee(nom) { withUndo(() => chargerGrilleSauvegardeeSansHistorique(nom)); }
@@ -2535,16 +2764,28 @@
             if (!nom) return;
             const entree = lireSauvegardes()[nom];
             if (!entree) return;
-            const dominos = assainirGrilleImportee(entree.dominos);
-            if (!dominos) return;
+            const dominos = assainirGrilleImportee(entree.grid);
+            if (!dominos) { alert(`La grille « ${nom} » est illisible.`); return; }
             stopCurrentPlayback();
             appliquerReglagesImportes(assainirReglagesImportes(entree.settings));
             nomGrilleChargee = nom;
             reconstruireDominos(dominos);
+            marquerSauvee(nom);
             majNomGrille();
             rendreMenuSauvegardes();
             if (window.innerWidth <= 640) fermerMenuSauvegardes(); // téléphone : la feuille du bas masquerait la grille
         }
+
+        // ⌘S / Ctrl+S : sauvegarder la grille (sous son titre, sinon « Sauvegarder sous… »)
+        document.addEventListener('keydown', (e) => {
+            if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+            if ((e.key || '').toLowerCase() !== 's') return;
+            if (document.getElementById('creationModal').classList.contains('open')) return;
+            e.preventDefault();
+            const inp = document.getElementById('grid-title-input');
+            if (document.activeElement === inp) inp.blur(); // valide d'abord le titre en cours de saisie
+            sauverGrilleCourante();
+        });
 
         // --- Lecture sécurisée d'un fichier importé : tout ce qui n'est pas valide est écarté ---
         function assainirGrilleImportee(brut) {
@@ -2561,12 +2802,18 @@
                 if (!amplitudeValide(degres, scaleKey, GAMMES[scaleKey].length)) return null;
                 const rythmesValides = Array.isArray(item.rythmes) && item.rythmes.length === degres.length &&
                     item.rythmes.every(r => typeof r === 'string' && aPropre(RHYTHM_EIGHTH_VALUES, r));
-                propres.push({
+                const d = {
                     degres,
                     scaleKey,
                     rythmes: rythmesValides ? [...item.rythmes] : new Array(degres.length).fill('N'),
                     firstTwo: item.firstTwo === true
-                });
+                };
+                // altérations non diatoniques : -1, 0 ou +1 par note (absentes ou illisibles = aucune)
+                if (Array.isArray(item.alts) && item.alts.length === degres.length) {
+                    const alts = item.alts.map(a => (Number(a) === 1 ? 1 : Number(a) === -1 ? -1 : 0));
+                    if (alts.some(a => a)) d.alts = alts;
+                }
+                propres.push(d);
             }
             return propres;
         }
@@ -2599,6 +2846,17 @@
         }
 
         // --- Export / import d'une grille au format .json (partage entre utilisateurs) ---
+        function telechargerBlob(blob, nomFichier) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = nomFichier;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
         function exporterGrille() {
             if (lireCartes().length === 0) { alert('La grille est vide : rien à exporter.'); return; }
             let nom = nomGrilleChargee;
@@ -2608,21 +2866,13 @@
             }
             const payload = {
                 format: 'dominos-a-chanter-grid',
-                version: 1,
+                version: 2,
                 name: nom,
                 ...collecterReglages(),
                 dominos: serialiserDominos()
             };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
             const nomFichier = nom.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'grille';
-            a.href = url;
-            a.download = nomFichier + '.json';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            telechargerBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), nomFichier + '.json');
         }
 
         function importerFichierGrille(input) {
@@ -2636,6 +2886,9 @@
                 try { data = JSON.parse(reader.result); }
                 catch (e) { alert("Ce fichier n'est pas un JSON valide."); return; }
 
+                // une copie de sécurité (ou un fichier de synchronisation) importée ici : on la restaure
+                if (slIsBackup(data)) { importerCopieSecurite(data); return; }
+
                 const brut = Array.isArray(data) ? data : (data && data.dominos);
                 const dominos = assainirGrilleImportee(brut);
                 if (!dominos) { alert("Ce fichier ne contient pas de grille valide pour l'application."); return; }
@@ -2646,10 +2899,9 @@
                 if (!nom) nom = 'Grille importée';
 
                 const saved = lireSauvegardes();
-                let nomFinal = nom, n = 2;
-                while (aPropre(saved, nomFinal)) nomFinal = `${nom} (${n++})`;
-                saved[nomFinal] = { dominos, settings: assainirReglagesImportes(data) };
-                if (!ecrireSauvegardes(saved)) { alert("Impossible d'enregistrer la grille importée."); return; }
+                const nomFinal = slUniqueName(nom, saved);
+                saved[nomFinal] = { grid: dominos, settings: assainirReglagesImportes(data), savedAt: Date.now() };
+                if (!ecrireBibliotheque(saved)) return;
 
                 chargerGrilleSauvegardee(nomFinal);
                 rendreMenuSauvegardes();
@@ -2660,6 +2912,8 @@
         // --- Fenêtre « Sauvegardes » : flottante, déplaçable en glissant sa barre de titre ---
         let positionMenuSauvegardes = null;
         let menuSauvegardesLie = false;
+        let rechercheSauvegardes = '';
+        let rangementPour = null; // grille dont on choisit le dossier (petites pastilles sous la ligne)
 
         function basculerMenuSauvegardes() {
             const el = document.getElementById('saved-grids-modal');
@@ -2672,6 +2926,9 @@
             rendreMenuSauvegardes();
             el.classList.remove('hidden');
             placerMenuSauvegardes();
+            // ordinateur : on peut taper tout de suite pour filtrer (au doigt, pas de clavier qui surgit)
+            const search = document.getElementById('saved-grids-search');
+            if (search && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) { try { search.focus({ preventScroll: true }); } catch (e) {} }
         }
 
         function fermerMenuSauvegardes() {
@@ -2727,6 +2984,15 @@
                 ev.preventDefault();
             });
             window.addEventListener('resize', () => { if (!el.classList.contains('hidden')) placerMenuSauvegardes(); });
+            // une section dépliée (Synchronisation, aide) agrandit la fenêtre : on la remonte pour qu'elle reste dans l'écran
+            el.addEventListener('toggle', () => { if (!el.classList.contains('hidden')) placerMenuSauvegardes(); }, true);
+            // Un clic en dehors de la fenêtre la ferme (le bouton « Sauvegardes » l'ouvre / la ferme lui-même)
+            document.addEventListener('pointerdown', (ev) => {
+                if (el.classList.contains('hidden')) return;
+                const t = ev.target;
+                if (t && t.closest && t.closest('#saved-grids-modal, #btnSauvegardes')) return;
+                fermerMenuSauvegardes();
+            }, true);
             document.addEventListener('keydown', (ev) => {
                 if (ev.key !== 'Escape' || el.classList.contains('hidden')) return;
                 const t = ev.target;
@@ -2734,54 +3000,531 @@
                 ev.stopPropagation();
                 fermerMenuSauvegardes();
             }, true);
+            lierListeSauvegardes(document.getElementById('saved-grids-dropdown'));
         }
 
-        // La fenêtre reste ouverte pendant les actions ; la liste se met à jour d'elle-même.
-        function actionMenuSauvegardes(action) {
-            if (action === 'save') sauvegarderSous();
-            else if (action === 'update') mettreAJourSauvegarde();
+        function lireDossiersReplies() {
+            try { const c = JSON.parse(localStorage.getItem(CLE_DOSSIERS_REPLIES)); return Array.isArray(c) ? c : []; } catch (e) { return []; }
         }
 
+        // Liste des sauvegardes : actions d'enregistrement, puis grilles sans dossier et dossiers (repliables), filtrés par la
+        // recherche. Tout passe par des attributs data-sg-* et un seul écouteur (les noms ne sont jamais mis dans du code).
         function rendreMenuSauvegardes() {
             const liste = document.getElementById('saved-grids-dropdown');
             if (!liste) return;
-            liste.textContent = '';
             const saved = lireSauvegardes();
-            const ajouter = (classe, texte, onclick) => {
-                const div = document.createElement('div');
-                div.className = classe;
-                const span = document.createElement('span');
-                span.className = 'sg-name';
-                span.textContent = texte;
-                div.appendChild(span);
-                div.addEventListener('click', onclick);
-                liste.appendChild(div);
-                return div;
-            };
-            if (nomGrilleChargee && saved[nomGrilleChargee]) {
-                ajouter('sg-item sg-action', `Sauvegarder « ${nomGrilleChargee} »`, () => actionMenuSauvegardes('update'));
+            const folders = lireDossiers();
+            const q = rechercheSauvegardes || '';
+            const view = slBuildView(saved, folders, q, lireDossiersReplies());
+            const E = slEscape;
+            const courant = nomGrilleChargee;
+            let actions = '';
+            if (courant && saved[courant]) {
+                actions += `<div class="sg-action" data-sg-act="update"><span class="sg-name">Sauvegarder « ${E(courant)} »</span></div>`;
             }
-            ajouter('sg-item sg-action', '＋ Sauvegarder sous…', () => actionMenuSauvegardes('save'));
-            const sep = document.createElement('div');
-            sep.className = 'sg-sep';
-            liste.appendChild(sep);
-            const noms = Object.keys(saved);
-            if (noms.length === 0) {
-                const vide = document.createElement('div');
-                vide.className = 'sg-item sg-empty';
-                vide.textContent = 'Aucune grille sauvegardée';
-                liste.appendChild(vide);
+            actions += '<div class="sg-action" data-sg-act="save">＋ Sauvegarder sous…</div>';
+            const tousDossiers = slFolderList(saved, folders);
+            const iconeDossier = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+            const ligne = (nom) => {
+                const dossier = slFolderOf(saved[nom]);
+                let html = `<div class="sg-row${nom === courant ? ' is-current' : ''}" draggable="true" data-sg-act="load" data-sg-name="${E(nom)}" title="Charger « ${E(nom)} »">
+                    <span class="sg-name">${slHighlight(nom, q)}</span>
+                    <span class="sg-tools">
+                        <button type="button" class="sg-ico" data-sg-act="move" data-sg-name="${E(nom)}" title="Ranger dans un dossier" aria-label="Ranger dans un dossier">${iconeDossier}</button>
+                        <button type="button" class="sg-ico sg-del" data-sg-act="delete" data-sg-name="${E(nom)}" title="Supprimer" aria-label="Supprimer">×</button>
+                    </span>
+                </div>`;
+                if (rangementPour === nom) {
+                    const pastille = (f, label) => `<button type="button" class="sg-chip${slNormalize(f) === slNormalize(dossier) ? ' is-on' : ''}" data-sg-act="move-to" data-sg-name="${E(nom)}" data-sg-folder="${E(f)}">${label}</button>`;
+                    html += `<div class="sg-move">${pastille('', 'Sans dossier')}${tousDossiers.map(f => pastille(f, E(f))).join('')}<button type="button" class="sg-chip sg-chip-new" data-sg-act="new-folder" data-sg-name="${E(nom)}">＋ Nouveau dossier…</button></div>`;
+                }
+                return html;
+            };
+            let html = '';
+            if (view.total === 0 && tousDossiers.length === 0) {
+                html = '<div class="sg-empty">Aucune grille sauvegardée</div>';
+            } else if (view.searching && view.shown === 0 && view.folders.length === 0) {
+                html = `<div class="sg-empty">Aucune grille ne correspond à « ${E(q)} »</div>`;
+            } else {
+                if (view.loose.length || (!view.searching && view.folders.length)) {
+                    if (view.folders.length) html += '<div class="sg-folder sg-folder-none" data-sg-drop=""><span class="sg-fname">Sans dossier</span></div>';
+                    html += view.loose.map(ligne).join('');
+                }
+                view.folders.forEach(f => {
+                    html += `<div class="sg-folder${f.open ? ' is-open' : ''}" data-sg-act="toggle-folder" data-sg-folder="${E(f.name)}" data-sg-drop="${E(f.name)}">
+                        <span class="sg-caret">▸</span>${iconeDossier}<span class="sg-fname">${slHighlight(f.name, q)}</span><span class="sg-count">${f.count}</span>
+                        <span class="sg-tools">
+                            <button type="button" class="sg-ico" data-sg-act="rename-folder" data-sg-folder="${E(f.name)}" title="Renommer le dossier" aria-label="Renommer le dossier">✎</button>
+                            <button type="button" class="sg-ico sg-del" data-sg-act="delete-folder" data-sg-folder="${E(f.name)}" title="Supprimer le dossier (les grilles sont gardées)" aria-label="Supprimer le dossier">×</button>
+                        </span>
+                    </div>`;
+                    if (f.open) html += f.grids.length
+                        ? `<div class="sg-in" data-sg-drop="${E(f.name)}">${f.grids.map(ligne).join('')}</div>`
+                        : `<div class="sg-in" data-sg-drop="${E(f.name)}"><div class="sg-empty sg-empty-in">Dossier vide — y ranger une grille avec son bouton dossier ou en la glissant ici</div></div>`;
+                });
+            }
+            liste.innerHTML = `<div class="sg-actions">${actions}</div>` + html;
+            const search = document.getElementById('saved-grids-search');
+            if (search) {
+                if (search.value !== q) search.value = q;
+                search.placeholder = view.total ? `Rechercher parmi ${view.total} grille${view.total > 1 ? 's' : ''}…` : 'Rechercher…';
+            }
+            const clr = document.getElementById('saved-grids-search-clear');
+            if (clr) clr.hidden = !q;
+            rendreInfoCopie();
+            rendreSyncUI();
+            const modal = document.getElementById('saved-grids-modal');
+            if (modal && !modal.classList.contains('hidden')) placerMenuSauvegardes();
+        }
+
+        // Un seul écouteur pour toute la liste (clics, glisser-déposer d'une grille sur un dossier).
+        function lierListeSauvegardes(liste) {
+            if (!liste || liste._sgLie) return;
+            liste._sgLie = true;
+            liste.addEventListener('click', (ev) => {
+                const el = ev.target.closest && ev.target.closest('[data-sg-act]');
+                if (!el || !liste.contains(el)) return;
+                ev.stopPropagation();
+                const act = el.dataset.sgAct, nom = el.dataset.sgName, dossier = el.dataset.sgFolder;
+                if (act === 'load') { rangementPour = null; chargerGrilleSauvegardee(nom); }
+                else if (act === 'delete') supprimerSauvegarde(nom);
+                else if (act === 'update') mettreAJourSauvegarde();
+                else if (act === 'save') sauvegarderSous();
+                else if (act === 'move') { rangementPour = (rangementPour === nom) ? null : nom; rendreMenuSauvegardes(); }
+                else if (act === 'move-to') { rangementPour = null; rangerSauvegarde(nom, dossier); }
+                else if (act === 'new-folder') nouveauDossier(nom);
+                else if (act === 'toggle-folder') basculerDossier(dossier);
+                else if (act === 'rename-folder') renommerDossier(dossier);
+                else if (act === 'delete-folder') supprimerDossier(dossier);
+            });
+            // Glisser une grille sur un dossier (ou sur « Sans dossier ») pour l'y ranger (souris ; au doigt : bouton dossier)
+            let nomGlisse = null;
+            const cible = (ev) => ev.target.closest && ev.target.closest('[data-sg-drop]');
+            liste.addEventListener('dragstart', (ev) => {
+                const r = ev.target.closest && ev.target.closest('.sg-row');
+                if (!r) return;
+                nomGlisse = r.dataset.sgName;
+                try { ev.dataTransfer.setData('text/plain', nomGlisse); ev.dataTransfer.effectAllowed = 'move'; } catch (e) {}
+                r.classList.add('is-dragging');
+            });
+            liste.addEventListener('dragend', () => {
+                nomGlisse = null;
+                liste.querySelectorAll('.is-dragging, .is-drop').forEach(n => n.classList.remove('is-dragging', 'is-drop'));
+            });
+            liste.addEventListener('dragover', (ev) => {
+                const t = cible(ev);
+                if (!t || nomGlisse === null) return;
+                ev.preventDefault();
+                liste.querySelectorAll('.is-drop').forEach(n => { if (n !== t) n.classList.remove('is-drop'); });
+                t.classList.add('is-drop');
+            });
+            liste.addEventListener('dragleave', (ev) => {
+                const t = cible(ev);
+                if (t && !t.contains(ev.relatedTarget)) t.classList.remove('is-drop');
+            });
+            liste.addEventListener('drop', (ev) => {
+                const t = cible(ev);
+                if (!t || nomGlisse === null) return;
+                ev.preventDefault();
+                const nom = nomGlisse;
+                nomGlisse = null;
+                rangerSauvegarde(nom, t.dataset.sgDrop || '');
+            });
+        }
+
+        // Recherche filtrante (nom de la grille ou de son dossier, sans tenir compte des accents ni de la casse)
+        function rechercherSauvegardes(valeur) {
+            rechercheSauvegardes = valeur || '';
+            rangementPour = null;
+            rendreMenuSauvegardes();
+        }
+
+        function toucheRechercheSauvegardes(ev) {
+            if (ev.key === 'Escape') {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (rechercheSauvegardes) rechercherSauvegardes('');
+                else fermerMenuSauvegardes();
+            } else if (ev.key === 'Enter') {
+                // Entrée : charge la première grille trouvée
+                ev.preventDefault();
+                const premiere = document.querySelector('#saved-grids-dropdown .sg-row');
+                if (premiere) chargerGrilleSauvegardee(premiere.dataset.sgName);
+            }
+        }
+
+        function effacerRechercheSauvegardes() {
+            rechercherSauvegardes('');
+            const s = document.getElementById('saved-grids-search');
+            if (s) s.focus();
+        }
+
+        function rangerSauvegarde(nom, dossier) {
+            const saved = lireSauvegardes();
+            if (!nom || !saved[nom]) return;
+            const liste = slFolderList(saved, lireDossiers());
+            const dest = slResolveFolder(dossier, liste);
+            if (slNormalize(slFolderOf(saved[nom])) === slNormalize(dest)) { rendreMenuSauvegardes(); return; }
+            saved[nom] = slWithFolder(saved[nom], dest);
+            if (dest) replierDossier(dest, false); // on voit la grille arriver dans son dossier
+            if (ecrireBibliotheque(saved, liste)) rendreMenuSauvegardes();
+        }
+
+        // Nouveau dossier ; si une grille est donnée, elle y est rangée tout de suite.
+        function nouveauDossier(nomGrille) {
+            const brut = prompt('Nom du nouveau dossier :', '');
+            const nom = slCleanFolderName(brut || '');
+            if (!nom) return;
+            const saved = lireSauvegardes();
+            const liste = slFolderList(saved, lireDossiers());
+            const dest = slResolveFolder(nom, liste);
+            if (!liste.includes(dest)) liste.push(dest);
+            if (nomGrille && saved[nomGrille]) saved[nomGrille] = slWithFolder(saved[nomGrille], dest);
+            rangementPour = null;
+            replierDossier(dest, false);
+            if (ecrireBibliotheque(saved, liste)) rendreMenuSauvegardes();
+        }
+
+        function renommerDossier(dossier) {
+            const brut = prompt('Nouveau nom du dossier :', dossier);
+            const nom = slCleanFolderName(brut || '');
+            if (!nom || nom === dossier) return;
+            const saved = lireSauvegardes();
+            const autres = slFolderList(saved, lireDossiers()).filter(f => slNormalize(f) !== slNormalize(dossier));
+            if (autres.some(f => slNormalize(f) === slNormalize(nom)) &&
+                !confirm(`Un dossier « ${slResolveFolder(nom, autres)} » existe déjà : y réunir les grilles des deux dossiers ?`)) return;
+            const r = slRenameFolder(saved, lireDossiers(), dossier, nom);
+            if (ecrireBibliotheque(r.saved, r.folders)) rendreMenuSauvegardes();
+        }
+
+        function supprimerDossier(dossier) {
+            const saved = lireSauvegardes();
+            const n = Object.keys(saved).filter(k => slNormalize(slFolderOf(saved[k])) === slNormalize(dossier)).length;
+            const msg = n ? `Supprimer le dossier « ${dossier} » ?\nSes ${n} grille${n > 1 ? 's' : ''} ${n > 1 ? 'sont gardées et reviennent' : 'est gardée et revient'} dans « Sans dossier ».`
+                : `Supprimer le dossier vide « ${dossier} » ?`;
+            if (!confirm(msg)) return;
+            const r = slDeleteFolder(saved, lireDossiers(), dossier);
+            if (ecrireBibliotheque(r.saved, r.folders)) rendreMenuSauvegardes();
+        }
+
+        function basculerDossier(dossier) {
+            if (rechercheSauvegardes) return; // en recherche, les dossiers trouvés restent ouverts
+            const ferme = lireDossiersReplies().some(f => slNormalize(f) === slNormalize(dossier));
+            replierDossier(dossier, !ferme);
+            rendreMenuSauvegardes();
+        }
+
+        function replierDossier(dossier, oui) {
+            let c = lireDossiersReplies().filter(f => slNormalize(f) !== slNormalize(dossier));
+            if (oui) c.push(dossier);
+            try { localStorage.setItem(CLE_DOSSIERS_REPLIES, JSON.stringify(c)); } catch (e) {}
+        }
+
+        // --- Copie de sécurité : toutes les sauvegardes (avec leurs dossiers) dans un seul fichier .json ---
+        function exporterToutesSauvegardes() {
+            const saved = lireSauvegardes();
+            if (!Object.keys(saved).length) { alert('Aucune grille sauvegardée : rien à exporter.'); return; }
+            const maintenant = new Date();
+            const data = svsSnapshot(saved, lireDossiers(), lireSyncMeta(), maintenant.toISOString()); // sert aussi de fichier de synchronisation
+            telechargerBlob(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), slBackupFileName(maintenant));
+            try { localStorage.setItem(CLE_DERNIERE_COPIE, String(maintenant.getTime())); } catch (e) {}
+            rendreInfoCopie();
+        }
+
+        function importerFichierCopie(input) {
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onerror = () => alert('Impossible de lire ce fichier.');
+            reader.onload = () => {
+                let data;
+                try { data = JSON.parse(reader.result); }
+                catch (e) { alert("Ce fichier n'est pas un JSON valide."); return; }
+                if (slIsBackup(data)) importerCopieSecurite(data);
+                else if (data && (Array.isArray(data) || Array.isArray(data.dominos))) {
+                    alert('Ce fichier contient une seule grille, pas une copie de sécurité : utilisez le bouton « Importer ».');
+                } else alert("Ce fichier n'est pas une copie de sécurité des sauvegardes des Dominos à chanter.");
+            };
+            reader.readAsText(file);
+        }
+
+        // Ajoute les grilles de la copie aux sauvegardes, sans rien écraser (voir slMergeBackup).
+        function importerCopieSecurite(data) {
+            const n = data.grids.length;
+            if (!confirm(`Restaurer la copie de sécurité (${n} grille${n > 1 ? 's' : ''}) ?\nLes grilles sont ajoutées aux sauvegardes actuelles, rien n'est écrasé : une grille déjà présente est ignorée, une grille différente portant le même nom est ajoutée sous un autre nom.`)) return;
+            const r = slMergeBackup(lireSauvegardes(), lireDossiers(), data, assainirGrilleImportee, assainirReglagesImportes);
+            if (!ecrireBibliotheque(r.saved, r.folders)) return;
+            rechercheSauvegardes = '';
+            rendreMenuSauvegardes();
+            rafraichirDisquette();
+            alert('Copie de sécurité restaurée : ' + slMergeSummary(r));
+        }
+
+        // Rappel discret : date de la dernière copie de sécurité exportée depuis ce navigateur.
+        function rendreInfoCopie() {
+            const el = document.getElementById('saved-grids-backup-info');
+            if (!el) return;
+            let t = NaN;
+            try { t = Number(localStorage.getItem(CLE_DERNIERE_COPIE)); } catch (e) {}
+            const aDesGrilles = Object.keys(lireSauvegardes()).length > 0;
+            if (t > 0) el.textContent = 'Dernière copie : ' + new Date(t).toLocaleDateString('fr-FR');
+            else el.textContent = aDesGrilles ? 'Aucune copie de sécurité exportée' : '';
+            el.classList.toggle('sg-warn', aDesGrilles && !(t > 0));
+        }
+
+        // ===== Synchronisation des sauvegardes entre appareils (app/saved-sync.js) =====
+        // Facultative : sans réglage, rien ne change. Deux façons :
+        //  - « avec un fichier » : on lit le fichier partagé (iCloud Drive…), on fusionne, puis on le réenregistre ;
+        //  - « automatique avec GitHub » : un fichier d'un dépôt privé, lu et écrit par l'appli (jeton propre à chaque appareil).
+        let syncEtat = null, syncOccupe = false, syncEncore = false, syncT = null, syncDernierEssai = 0, syncDemarree = false;
+        let syncNote = '', syncFichier = null;
+
+        function etatLocalSync() {
+            return { saved: lireSauvegardes(), folders: lireDossiers(), meta: lireSyncMeta() };
+        }
+
+        function depsSync() {
+            return { sanitizeGrid: assainirGrilleImportee, sanitizeSettings: assainirReglagesImportes, now: Date.now(),
+                message: `Dominos à chanter : synchronisation des sauvegardes (${nomAppareil()})` };
+        }
+
+        function nomAppareil() {
+            const ua = navigator.userAgent || '';
+            if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+            if (/iPhone/.test(ua)) return 'iPhone';
+            if (/Android/.test(ua)) return 'Android';
+            if (/Mac/.test(ua)) return 'Mac';
+            if (/Windows/.test(ua)) return 'Windows';
+            if (/Linux/.test(ua)) return 'Linux';
+            return 'appareil';
+        }
+
+        // Applique sur cet appareil le résultat d'une fusion. La grille affichée suit si elle a changé ailleurs et n'a pas
+        // de modification en cours ici ; sinon elle reste telle quelle et la disquette passe au bleu.
+        function appliquerResultatSync(r) {
+            const nom = nomGrilleChargee;
+            const etaitPropre = !!(nom && signaturesSauvees[nom] === signatureEtat());
+            if (!ecrireBibliotheque(r.saved, r.folders, { track: false, meta: r.meta })) return;
+            syncNote = '';
+            if (nom && (r.received || []).includes(nom)) {
+                if (etaitPropre && !activePlayback.card) {
+                    chargerGrilleSauvegardee(nom);
+                    syncNote = `« ${nom} » a été mise à jour depuis un autre appareil.`;
+                } else {
+                    delete signaturesSauvees[nom];
+                    syncNote = `« ${nom} » a été modifiée sur un autre appareil. La version affichée ici n'est pas celle-là : rechargez la grille depuis la liste, ou sauvegardez pour garder celle-ci.`;
+                }
+            } else if (nom && (r.removed || []).includes(nom)) {
+                delete signaturesSauvees[nom];
+                syncNote = `« ${nom} » a été supprimée sur un autre appareil (la grille reste affichée ; sauvegardez-la pour la garder).`;
+            }
+            rendreMenuSauvegardes();
+            rafraichirDisquette();
+        }
+
+        // --- Automatique avec GitHub ---
+        function lireSyncGithub() {
+            try { return ghsCleanConfig(JSON.parse(localStorage.getItem(CLE_SYNC_GITHUB))); } catch (e) { return null; }
+        }
+
+        function demarrerSync() {
+            if (syncDemarree) return;
+            syncDemarree = true;
+            const encore = () => { if (document.visibilityState === 'visible' && Date.now() - syncDernierEssai > 15000) syncBientot(200); };
+            document.addEventListener('visibilitychange', encore);
+            window.addEventListener('focus', encore);
+            window.addEventListener('online', () => syncBientot(500));
+            setInterval(() => { if (document.visibilityState === 'visible' && !activePlayback.card) syncBientot(0); }, 120000);
+            rendreSyncUI();
+            syncBientot(800);
+        }
+
+        function syncBientot(delai) {
+            if (!lireSyncGithub()) return;
+            clearTimeout(syncT);
+            syncT = setTimeout(synchroniserMaintenant, delai === undefined ? 1500 : delai);
+            if (!syncOccupe && (!syncEtat || syncEtat.state === 'ok')) majEtatSync('pending');
+        }
+
+        async function synchroniserMaintenant() {
+            const cfg = lireSyncGithub();
+            if (!cfg) return null;
+            if (syncOccupe) { syncEncore = true; return null; }
+            syncOccupe = true;
+            syncDernierEssai = Date.now();
+            majEtatSync('busy');
+            let resultat = null;
+            try {
+                for (let i = 0; i < 3 && !resultat; i++) {
+                    const avant = JSON.stringify(etatLocalSync());
+                    const r = await ghsSyncCycle(cfg, JSON.parse(avant), (u, o) => fetch(u, o), depsSync());
+                    // une sauvegarde faite ici pendant l'échange : on recommence pour ne rien perdre
+                    if (JSON.stringify(etatLocalSync()) !== avant) continue;
+                    if (r.localChanged) appliquerResultatSync(r);
+                    resultat = r;
+                }
+                if (resultat) majEtatSync('ok', resultat);
+                else syncEncore = true;
+            } catch (e) {
+                majEtatSync(e && e.kind === 'network' ? 'offline' : 'error', null, e);
+            } finally {
+                syncOccupe = false;
+                if (syncEncore) { syncEncore = false; syncBientot(300); }
+            }
+            return resultat;
+        }
+
+        function majEtatSync(state, r, err) {
+            const prec = syncEtat || {};
+            syncEtat = { state, at: state === 'ok' ? Date.now() : prec.at, summary: r ? svsSummary(r) : prec.summary, error: err ? ghsErrorText(err) : '' };
+            rendreSyncUI();
+        }
+
+        function texteEtatSync() {
+            if (!lireSyncGithub()) return '';
+            const st = syncEtat || { state: 'pending' };
+            const heure = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            if (st.state === 'busy') return 'Synchronisation…';
+            if (st.state === 'offline') return 'Hors ligne : reprendra au retour du réseau';
+            if (st.state === 'error') return 'Erreur : ' + st.error;
+            if (st.state === 'ok') return `Synchronisé à ${heure(st.at)}` + (st.summary && st.summary !== 'rien de nouveau' ? ` — ${st.summary}` : '');
+            return 'En attente de synchronisation…';
+        }
+
+        let placementSync = false;
+        function rendreSyncUI() {
+            const cfg = lireSyncGithub();
+            const st = (syncEtat && syncEtat.state) || 'pending';
+            const point = document.getElementById('saves-sync-dot');
+            if (point) {
+                point.hidden = !cfg;
+                point.dataset.state = st;
+                point.title = cfg ? texteEtatSync() : '';
+            }
+            const statut = document.getElementById('saved-grids-sync-status');
+            if (statut) {
+                statut.textContent = cfg ? texteEtatSync() : (syncFichier ? 'Fichier' : 'Désactivée');
+                statut.dataset.state = cfg ? st : '';
+            }
+            const on = document.getElementById('sync-gh-on'), off = document.getElementById('sync-gh-off');
+            if (on) on.hidden = !cfg;
+            if (off) off.hidden = !!cfg;
+            const ou = document.getElementById('sync-gh-where');
+            if (ou && cfg) ou.textContent = `${cfg.repo} · ${cfg.path}`;
+            const etatGh = document.getElementById('sync-gh-state');
+            if (etatGh) { etatGh.textContent = cfg ? texteEtatSync() : ''; etatGh.dataset.state = st; }
+            const note = document.getElementById('saved-grids-sync-note');
+            if (note) { note.textContent = syncNote || ''; note.hidden = !syncNote; }
+            const infoFichier = document.getElementById('saved-grids-sync-file-info');
+            if (infoFichier) infoFichier.textContent = (syncFichier && syncFichier.text) || '';
+            const enr = document.getElementById('sync-file-save');
+            if (enr) enr.classList.toggle('sg-btn-hot', !!(syncFichier && syncFichier.needsSave));
+            // le contenu a pu grandir (formulaire, message) : la fenêtre reste dans l'écran
+            const modal = document.getElementById('saved-grids-modal');
+            if (modal && !modal.classList.contains('hidden') && !placementSync) {
+                placementSync = true;
+                try { placerMenuSauvegardes(); } finally { placementSync = false; }
+            }
+        }
+
+        async function activerSyncGithub() {
+            const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+            const brut = { repo: val('sync-gh-repo'), path: val('sync-gh-path'), token: val('sync-gh-token') };
+            const depuisCode = svsParseConfigCode(brut.token) || svsParseConfigCode(brut.repo);
+            const cfg = depuisCode || ghsCleanConfig(brut);
+            if (!cfg) {
+                if (!ghsParseRepo(brut.repo)) alert('Dépôt : indiquez « utilisateur/dépôt » (par exemple « harmoniamundi/dominos-donnees »).');
+                else if (!ghsCleanPath(brut.path)) alert('Nom de fichier invalide.');
+                else alert('Jeton : collez le jeton d\'accès GitHub (il commence par « github_pat_ »), ou un code de configuration copié sur un autre appareil.');
                 return;
             }
-            noms.forEach(nom => {
-                const ligne = ajouter('sg-item', nom, () => chargerGrilleSauvegardee(nom));
-                const del = document.createElement('span');
-                del.className = 'sg-del';
-                del.title = 'Supprimer';
-                del.textContent = '×';
-                del.addEventListener('click', (ev) => { ev.stopPropagation(); supprimerSauvegarde(nom); });
-                ligne.appendChild(del);
-            });
+            try { localStorage.setItem(CLE_SYNC_GITHUB, JSON.stringify(cfg)); } catch (e) { alert('Impossible d\'enregistrer le réglage.'); return; }
+            syncEtat = null;
+            demarrerSync();
+            const r = await synchroniserMaintenant();
+            if (!r) {
+                const msg = (syncEtat && syncEtat.error) || 'échec';
+                try { localStorage.removeItem(CLE_SYNC_GITHUB); } catch (e) {}
+                syncEtat = null;
+                rendreSyncUI();
+                alert('La synchronisation n\'a pas pu être activée : ' + msg + '.');
+                return;
+            }
+            const tok = document.getElementById('sync-gh-token');
+            if (tok) tok.value = '';
+            alert('Synchronisation activée sur cet appareil.\n' + (r.created ? 'Le fichier a été créé dans le dépôt.' : 'Résultat : ' + svsSummary(r) + '.'));
+        }
+
+        function desactiverSyncGithub() {
+            if (!confirm('Arrêter la synchronisation automatique sur cet appareil ?\nLes grilles restent ici et dans le dépôt ; le jeton est effacé de cet appareil.')) return;
+            try { localStorage.removeItem(CLE_SYNC_GITHUB); } catch (e) {}
+            clearTimeout(syncT);
+            syncEtat = null;
+            rendreSyncUI();
+        }
+
+        // Code à coller sur un autre appareil (contient le jeton).
+        function copierCodeSync() {
+            const code = svsConfigCode(lireSyncGithub());
+            if (!code) return;
+            const secours = () => prompt('Copiez ce code, puis collez-le dans le champ « Jeton » de l\'autre appareil (il contient le jeton : ne le partagez pas) :', code);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code).then(() => alert('Code copié. Sur l\'autre appareil : Sauvegardes › Synchronisation › collez-le dans le champ « Jeton », puis « Activer ».\nCe code contient le jeton : ne le partagez pas.'), secours);
+            } else secours();
+        }
+
+        // --- Avec un fichier (iCloud Drive, Dropbox, clé USB…) : 1. lire et fusionner, 2. réenregistrer ---
+        function choisirFichierSync() {
+            const input = document.getElementById('sync-file-input');
+            if (input) input.click();
+        }
+
+        function lireFichierSync(input) {
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onerror = () => alert('Impossible de lire ce fichier.');
+            reader.onload = () => {
+                let doc;
+                try { doc = JSON.parse(reader.result); } catch (e) { alert("Ce fichier n'est pas un JSON valide."); return; }
+                if (!slIsBackup(doc)) { alert("Ce fichier n'est pas un fichier de synchronisation (ou de copie de sécurité) des Dominos à chanter."); return; }
+                const deps = depsSync();
+                const r = svsMerge(etatLocalSync(), doc, deps.sanitizeGrid, deps.sanitizeSettings, deps.now);
+                if (r.localChanged) appliquerResultatSync(r);
+                try { localStorage.setItem(CLE_SYNC_FICHIER, file.name); } catch (e) {}
+                syncFichier = {
+                    needsSave: r.remoteChanged,
+                    text: `« ${file.name} » lu : ${svsSummary(r)}. ` + (r.remoteChanged
+                        ? 'Enregistrez maintenant le fichier (bouton 2) à la place de l\'ancien, pour y reporter les changements de cet appareil.'
+                        : 'Le fichier était déjà à jour.')
+                };
+                rendreSyncUI();
+            };
+            reader.readAsText(file);
+        }
+
+        function enregistrerFichierSync() {
+            const st = etatLocalSync();
+            const doc = svsSnapshot(st.saved, st.folders, st.meta, new Date().toISOString());
+            let nom = SVS_DEFAULT_FILE;
+            try { nom = localStorage.getItem(CLE_SYNC_FICHIER) || SVS_DEFAULT_FILE; } catch (e) {}
+            const blob = new Blob([JSON.stringify(doc, null, 1)], { type: 'application/json' });
+            const fini = () => {
+                syncFichier = { needsSave: false, text: `« ${nom} » enregistré. Sur un autre appareil : 1. Lire le fichier, puis 2. Enregistrer s'il le demande.` };
+                rendreSyncUI();
+            };
+            // iPhone / iPad : feuille de partage, puis « Enregistrer dans Fichiers » (choisir le même dossier iCloud et remplacer)
+            const tactile = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+            let fichier = null;
+            try { fichier = new File([blob], nom, { type: 'application/json' }); } catch (e) {}
+            if (tactile && fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) {
+                navigator.share({ files: [fichier] }).then(fini, (e) => { if (!e || e.name !== 'AbortError') { telechargerBlob(blob, nom); fini(); } });
+                return;
+            }
+            telechargerBlob(blob, nom);
+            fini();
         }
 
         // --- Nom de la grille chargée (affiché au-dessus des dominos ; un clic permet de le renommer) ---
@@ -2793,6 +3536,7 @@
             lbl.hidden = !nomGrilleChargee || enSaisie;
             if (!enSaisie) { inp.hidden = true; inp.value = nomGrilleChargee || ''; }
             document.getElementById('saves-label').textContent = nomGrilleChargee || 'Sauvegardes';
+            rafraichirDisquette();
         }
 
         function commencerRenommage() {
@@ -2821,7 +3565,8 @@
                     if (k === ancien) sortie[nom] = saved[ancien];
                     else if (k !== nom) sortie[k] = saved[k];
                 });
-                if (!ecrireSauvegardes(sortie)) { alert('Impossible de renommer la sauvegarde.'); revenir(); return; }
+                if (!ecrireBibliotheque(sortie)) { revenir(); return; }
+                if (ancien in signaturesSauvees) { signaturesSauvees[nom] = signaturesSauvees[ancien]; delete signaturesSauvees[ancien]; }
             }
             nomGrilleChargee = nom;
             rendreMenuSauvegardes();
@@ -2830,6 +3575,7 @@
 
         reglagesConnus = { style: document.getElementById('styleGamme').value, tonique: parseInt(document.getElementById('tonique').value, 10) || 0 };
         majBoutonsAnnuler();
+        demarrerSync(); // sans réglage GitHub sur cet appareil, ne fait qu'afficher l'état « Désactivée »
 
         // Téléphone en portrait : la barre « Générer / Effacer » quitte le panneau de réglages (juste après lui)
         // pour que le CSS puisse la coller en haut de l'écran pendant le défilement (un élément collant ne reste

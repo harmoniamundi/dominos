@@ -6,7 +6,7 @@
    - La police Google « Patrick Hand » (altérations ♯ ♭ de la portée) est mise en cache elle aussi.
    Pour forcer une mise à jour du cache après une publication, incrémenter VERSION. */
 
-const VERSION = 'dominos-v20';
+const VERSION = 'dominos-v21';
 const CACHE_APP = `${VERSION}-app`;
 const CACHE_FONTS = `${VERSION}-fonts`;
 
@@ -14,6 +14,8 @@ const FICHIERS_APP = [
     './',
     'index.html',
     'app/style.css',
+    'app/saved-library.js',
+    'app/saved-sync.js',
     'app/manifest.webmanifest',
     'app/icon-192.png',
     'app/icon-512.png',
