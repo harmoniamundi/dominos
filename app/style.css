@@ -297,6 +297,44 @@ body.gammes-visibles .domino-scale-bubble { display: none; }
 .btn-toggle-icon .icon-mask { width: 22px; height: 22px; }
 .btn-toggle-icon .icon-ear { width: 22px; height: 22px; }
 
+/* Crayon « Modifier ce domino » (coin supérieur droit). Sur ordinateur, il n'apparaît qu'au survol du domino ;
+   sur écran tactile, il reste visible, discret. */
+.domino-edit-btn {
+    position: absolute;
+    z-index: 2;
+    top: 5px;
+    right: 5px;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8e8e93;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.domino-edit-btn svg { width: 16px; height: 16px; }
+.domino-edit-btn::after { content: ''; position: absolute; inset: -6px; }
+.domino-edit-btn:hover { color: var(--blue); background: rgba(37, 99, 235, 0.1); }
+.domino-edit-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; opacity: 1; }
+@media (hover: hover) {
+    .domino-edit-btn { opacity: 0; transition: opacity 0.15s ease; }
+    .domino-card:hover .domino-edit-btn { opacity: 1; }
+}
+body.gammes-visibles .domino-scale-label { right: 30px; }
+body.mode-enigme .domino-edit-btn { display: none; }
+
+/* Fenêtre de création : bouton « Écouter » à gauche, actif (bleu) pendant la lecture */
+.creation-actions-espace { flex: 1; }
+.btn-modal-ecouter { display: inline-flex; align-items: center; gap: 5px; }
+.btn-modal-ecouter .icon { width: 13px; height: 13px; }
+.btn-modal-ecouter.playing { border-color: #60a5fa; color: #fff; background: rgba(37, 99, 235, 0.35); }
+
 /* ===== Mode Énigme (bouton « oreille ») =====
    Dominos masqués : seul le numéro reste visible, un « ? » remplace le contenu. Appui sur le « ? » : le domino se
    révèle ; le « ? » passe alors en petit, dans le coin, et un nouvel appui le masque. Ailleurs : le domino est joué. */
@@ -788,5 +826,6 @@ canvas { display: block; width: 100%; height: 100%; }
     #grid { max-width: 100%; padding: 0 10mm; gap: 15px; display: flex; flex-wrap: wrap; }
     .domino-scale-bubble { display: none !important; }
     body.mode-enigme .domino-card.revele .domino-enigme-btn { display: none; }
+    .domino-edit-btn { display: none !important; }
     .domino-card { break-inside: avoid !important; page-break-inside: avoid !important; transform: none !important; box-shadow: none !important; border-radius: 0; }
 }

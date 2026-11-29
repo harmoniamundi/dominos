@@ -162,8 +162,10 @@
             </div>
             <div id="creationModalError" class="creation-degrees-error" role="alert" hidden></div>
             <div class="creation-modal-actions">
+                <button type="button" id="creationEcouterBtn" class="btn-modal btn-modal-ecouter" onclick="ecouterSaisieCreation()" title="Écouter le domino avant de le valider (un second appui l’arrête)"><svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Écouter</span></button>
+                <span class="creation-actions-espace"></span>
                 <button type="button" class="btn-modal" onclick="fermerPopupCreation()">Annuler</button>
-                <button type="button" class="btn-modal btn-modal-primary" onclick="creerDominoSurMesure()">Créer</button>
+                <button type="button" id="creationValiderBtn" class="btn-modal btn-modal-primary" onclick="creerDominoSurMesure()">Créer</button>
             </div>
         </div>
     </div>
@@ -1807,7 +1809,7 @@
         function creerDominoElement(degres, index, scaleKey, rythmes, alts, libre = false) {
             const card = document.createElement('div');
             card.className = 'domino-card';
-            card.title = 'Cliquer sur le numéro pour afficher sa gamme / son mode\nCliquer sur une note pour l\'écouter\nCliquer hors d\'une note pour écouter tout le domino\nDouble-clic pour réinitialiser\nClic droit pour supprimer';
+            card.title = 'Cliquer sur le numéro pour afficher sa gamme / son mode\nCliquer sur une note pour l\'écouter\nCliquer hors d\'une note pour écouter tout le domino\nCrayon (en haut à droite) pour modifier\nDouble-clic pour réinitialiser\nClic droit pour supprimer';
             card._degres = degres;
             card._scaleKey = scaleKey;
             card._rythmes = rythmes;
@@ -1850,6 +1852,17 @@
             card.appendChild(btnEnigme);
             card._boutonEnigme = btnEnigme;
             majBoutonEnigmeDomino(card);
+
+            // Crayon : ouvre la fenêtre de création, préremplie, pour modifier ce domino
+            const btnEditer = document.createElement('button');
+            btnEditer.type = 'button';
+            btnEditer.className = 'domino-edit-btn';
+            btnEditer.title = 'Modifier ce domino';
+            btnEditer.setAttribute('aria-label', 'Modifier ce domino');
+            btnEditer.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.9 3.6a2.1 2.1 0 0 1 3 3L8.5 18 4 19.5l1.5-4.5z"/></svg>';
+            btnEditer.addEventListener('click', (e) => { e.stopPropagation(); ouvrirPopupCreation(card); });
+            btnEditer.addEventListener('dblclick', (e) => { e.stopPropagation(); }); // ne réinitialise pas le domino
+            card.appendChild(btnEditer);
 
             dessinerDominoCanvas(canvas, degres, card);
 
@@ -2178,17 +2191,18 @@
 
         function changerModeCreation() {
             const styleVal = document.getElementById('styleGamme').value || 'scale_maj';
-            dernierModeCreation = { style: styleVal, mode: document.getElementById('creationModeSelect').value };
+            if (!dominoEnEdition) dernierModeCreation = { style: styleVal, mode: document.getElementById('creationModeSelect').value };
             document.getElementById('creationModalError').hidden = true;
         }
 
-        function ouvrirPopupCreation() {
-            const styleVal = document.getElementById('styleGamme').value || 'scale_maj';
-            const modes = modesDuStyle(styleVal);
-            const tonalite = document.getElementById('tonique');
-            const nomTonique = tonalite.options[tonalite.selectedIndex]?.text || '';
+        // Domino en cours de modification (null = création d'un nouveau domino)
+        let dominoEnEdition = null;
 
-            // Un style qui mélange plusieurs modes : on choisit ici celui du domino. Gamme / mode pur : un seul mode, affiché tel quel.
+        // Remplit le menu des modes de la fenêtre. modeImpose : mode d'un domino modifié (ajouté au menu s'il n'en fait pas partie).
+        function remplirModesCreation(modeImpose) {
+            const styleVal = document.getElementById('styleGamme').value || 'scale_maj';
+            let modes = modesDuStyle(styleVal);
+            if (modeImpose && !modes.includes(modeImpose)) modes = [modeImpose, ...modes];
             const plusieurs = modes.length > 1;
             const select = document.getElementById('creationModeSelect');
             select.textContent = '';
@@ -2199,46 +2213,82 @@
                     opt.textContent = SCALE_NAMES[m] || m;
                     select.appendChild(opt);
                 });
-                const memo = dernierModeCreation && dernierModeCreation.style === styleVal && modes.includes(dernierModeCreation.mode);
-                select.value = memo ? dernierModeCreation.mode : modes[0];
+                if (modeImpose) {
+                    select.value = modeImpose;
+                } else {
+                    const memo = dernierModeCreation && dernierModeCreation.style === styleVal && modes.includes(dernierModeCreation.mode);
+                    select.value = memo ? dernierModeCreation.mode : modes[0];
+                }
             } else {
                 document.getElementById('creationModeNom').textContent = SCALE_NAMES[modes[0]] || modes[0];
             }
             document.getElementById('creationModeChoix').hidden = !plusieurs;
             document.getElementById('creationModeFixe').hidden = plusieurs;
+            return modes;
+        }
+
+        // Mode du domino dans la fenêtre : celui du menu s'il est affiché, sinon l'unique mode (ou celui du domino modifié)
+        function scaleKeyFenetreCreation() {
+            const select = document.getElementById('creationModeSelect');
+            if (!document.getElementById('creationModeChoix').hidden && select.value) return select.value;
+            if (dominoEnEdition && dominoEnEdition._scaleKey) return dominoEnEdition._scaleKey;
+            return getScaleKeyPourCreation();
+        }
+
+        // Texte de saisie d'un domino existant (inverse du parseur) : « 1 b3 5- 1+ »
+        function degresVersSaisie(card) {
+            const scaleLen = (GAMMES[card._scaleKey] || GAMMES['maj']).length;
+            return card._degres.map((d, i) => {
+                const base = modPositif(d - 1, scaleLen) + 1;
+                const octave = Math.floor((d - 1) / scaleLen);
+                const alt = altDe(card, i);
+                return (alt < 0 ? 'b' : alt > 0 ? '#' : '') + base + (octave > 0 ? '+'.repeat(octave) : '-'.repeat(-octave));
+            }).join(' ');
+        }
+
+        // card (facultatif) : domino existant à modifier ; sinon la fenêtre crée un nouveau domino
+        function ouvrirPopupCreation(card) {
+            stopCurrentPlayback();
+            dominoEnEdition = (card && card.classList && card.classList.contains('domino-card')) ? card : null;
+            const tonalite = document.getElementById('tonique');
+            const nomTonique = tonalite.options[tonalite.selectedIndex]?.text || '';
+
+            // Un style qui mélange plusieurs modes : on choisit ici celui du domino. Gamme / mode pur : un seul mode, affiché tel quel.
+            remplirModesCreation(dominoEnEdition ? dominoEnEdition._scaleKey : null);
             document.getElementById('creationTonique').textContent = nomTonique;
 
-            document.getElementById('creationDegreesInput').value = '';
+            const numero = dominoEnEdition ? dominoEnEdition.querySelector('.domino-number')?.textContent : '';
+            document.getElementById('creationModalTitle').textContent = dominoEnEdition ? `Modifier le domino ${numero}` : 'Créer un domino';
+            document.getElementById('creationValiderBtn').textContent = dominoEnEdition ? 'Valider' : 'Créer';
+            document.getElementById('creationDegreesInput').value = dominoEnEdition ? degresVersSaisie(dominoEnEdition) : '';
             document.getElementById('creationModalError').hidden = true;
 
             const modal = document.getElementById('creationModal');
             modal.classList.add('open');
             modal.setAttribute('aria-hidden', 'false');
-            setTimeout(() => document.getElementById('creationDegreesInput').focus(), 0);
+            setTimeout(() => {
+                const inp = document.getElementById('creationDegreesInput');
+                inp.focus();
+                if (dominoEnEdition) inp.setSelectionRange(inp.value.length, inp.value.length);
+            }, 0);
         }
 
         function fermerPopupCreation() {
             const modal = document.getElementById('creationModal');
+            if (activePlayback.card === document.getElementById('creationEcouterBtn')) stopCurrentPlayback();
             modal.classList.remove('open');
             modal.setAttribute('aria-hidden', 'true');
+            dominoEnEdition = null;
             document.getElementById('creationDegreesInput').blur(); // le focus ne reste pas dans le champ masqué (⌘Z doit rester actif)
         }
 
-        function creerDominoSurMesure() {
-            const valeur = document.getElementById('creationDegreesInput').value.trim();
-            if (!valeur) return;
-
-            stopCurrentPlayback();
-            const grid = document.getElementById('grid');
-            const cards = Array.from(grid.getElementsByClassName('domino-card'));
-            const scaleKey = getScaleKeyPourCreation();
-            const scale = GAMMES[scaleKey] || GAMMES['maj'];
-            const scaleLen = scale.length;
+        // Lecture de la saisie : renvoie { degres, alts, erreur }.
+        // Un chiffre = un degré de la gamme ; chaque « - » qui le suit le descend d'une octave (« 5- » = le V de l'octave
+        // en dessous) ; chaque « + » le monte d'une octave (« 1+ » = le I aigu, « 3+ » = le III aigu).
+        // Devant un chiffre, « b » (ou ♭) abaisse le degré d'un demi-ton et « # » (ou ♯, ou « d » pour dièse) le hausse :
+        // « b2 » = II abaissé, « #4 » = « d4 » = IV haussé (altérations non diatoniques, une seule par note).
+        function analyserSaisieDegres(valeur, scaleLen) {
             const plage = plageDegresLibre(scaleLen); // domino créé : pas de limite d'intervalle (voir plageDegresLibre)
-            // Saisie : un chiffre = un degré de la gamme ; chaque « - » qui le suit le descend d'une octave
-            // (« 5- » = le V de l'octave en dessous) ; chaque « + » le monte d'une octave (« 1+ » = le I aigu, « 3+ » = le III aigu).
-            // Devant un chiffre, « b » (ou ♭) abaisse le degré d'un demi-ton et « # » (ou ♯, ou « d » pour dièse) le hausse :
-            // « b2 » = II abaissé, « #4 » = « d4 » = IV haussé (altérations non diatoniques, une seule par note).
             const tokens = [];
             const alts = [];
             let erreur = '';
@@ -2277,23 +2327,72 @@
             if (!erreur && altEnAttente) {
                 erreur = `« ${valeur.slice(debutAlt)} » : l’altération doit être suivie du chiffre du degré (par exemple b2 ou #4).`;
             }
-            const degres = tokens;
+            return { degres: tokens, alts, erreur };
+        }
 
-            if (erreur) {
-                const zone = document.getElementById('creationModalError');
-                zone.textContent = erreur;
-                zone.hidden = false;
-                return;
-            }
+        function afficherErreurCreation(erreur) {
+            const zone = document.getElementById('creationModalError');
+            zone.textContent = erreur;
+            zone.hidden = !erreur;
+        }
 
+        // Rythmes à garder pour un domino modifié : les siens si le nombre de notes ne change pas
+        function rythmesPourSaisie(n) {
+            const r = dominoEnEdition && dominoEnEdition._rythmes;
+            return (Array.isArray(r) && r.length === n) ? [...r] : new Array(n).fill('N');
+        }
+
+        // Bouton « Écouter » de la fenêtre : joue la saisie telle quelle, sans créer ni modifier de domino.
+        // Le bouton sert de « domino » de lecture (il porte le mode, les altérations et les rythmes) ; un second appui arrête.
+        function ecouterSaisieCreation() {
+            const btn = document.getElementById('creationEcouterBtn');
+            if (activePlayback.card === btn) { stopCurrentPlayback(); return; }
+            const scaleKey = scaleKeyFenetreCreation();
+            const scaleLen = (GAMMES[scaleKey] || GAMMES['maj']).length;
+            const res = analyserSaisieDegres(document.getElementById('creationDegreesInput').value.trim(), scaleLen);
+            if (res.erreur) { afficherErreurCreation(res.erreur); return; }
+            if (!res.degres.length) { afficherErreurCreation('Écrivez d’abord les degrés à écouter (par exemple 1 3 5 1+).'); return; }
+            afficherErreurCreation('');
+            btn._scaleKey = scaleKey;
+            btn._alts = res.alts;
+            btn._rythmes = rythmesPourSaisie(res.degres.length);
+            btn._isFirstTwo = false;
+            jouerMelodie(res.degres, btn);
+        }
+
+        // « Créer » (nouveau domino) ou « Valider » (domino modifié)
+        function creerDominoSurMesure() {
+            const valeur = document.getElementById('creationDegreesInput').value.trim();
+            if (!valeur) return;
+
+            stopCurrentPlayback();
+            const grid = document.getElementById('grid');
+            const cards = Array.from(grid.getElementsByClassName('domino-card'));
+            const scaleKey = scaleKeyFenetreCreation();
+            const scaleLen = (GAMMES[scaleKey] || GAMMES['maj']).length;
+            const { degres, alts, erreur } = analyserSaisieDegres(valeur, scaleLen);
+            if (erreur) { afficherErreurCreation(erreur); return; }
             if (!degres.length) return;
 
-            const index = cards.length;
-            const rythmes = new Array(degres.length).fill('N');
-            const card = creerDominoElement(degres, index, scaleKey, rythmes, alts, true);
-            card._isFirstTwo = false;
-            grid.appendChild(card);
-            mettreAJourNumeros();
+            const rythmes = rythmesPourSaisie(degres.length);
+            const card = dominoEnEdition;
+            if (card && card.isConnected) {
+                // Modification : le domino garde sa place ; il devient un domino « créé » (sans limite d'intervalle)
+                card._scaleKey = scaleKey;
+                card._degres = degres;
+                card._alts = alts.some(a => a) ? alts : [];
+                card._rythmes = rythmes;
+                card._libre = true;
+                card._isFirstTwo = false;
+                masquerBullesGamme();
+                dessinerDominoCanvas(card.querySelector('canvas'), card._degres, card);
+                mettreAJourInfoBulle(card);
+            } else {
+                const nouvelle = creerDominoElement(degres, cards.length, scaleKey, rythmes, alts, true);
+                nouvelle._isFirstTwo = false;
+                grid.appendChild(nouvelle);
+                mettreAJourNumeros();
+            }
             fermerPopupCreation();
         }
 
@@ -2387,6 +2486,9 @@
 
         document.getElementById('creationDegreesInput').addEventListener('input', () => {
             document.getElementById('creationModalError').hidden = true;
+        });
+        document.getElementById('creationDegreesInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); creerDominoSurMesure(); }
         });
 
         document.getElementById('creationModal').addEventListener('click', (e) => {
