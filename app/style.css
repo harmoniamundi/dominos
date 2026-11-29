@@ -297,8 +297,8 @@ body.gammes-visibles .domino-scale-bubble { display: none; }
 .btn-toggle-icon .icon-mask { width: 22px; height: 22px; }
 .btn-toggle-icon .icon-ear { width: 22px; height: 22px; }
 
-/* Crayon « Modifier ce domino » (coin supérieur droit). Sur ordinateur, il n'apparaît qu'au survol du domino ;
-   sur écran tactile, il reste visible, discret. */
+/* Crayon « Modifier ce domino » (coin supérieur droit) : visible seulement quand le mode Modification
+   (bouton crayon du menu) est activé. */
 .domino-edit-btn {
     position: absolute;
     z-index: 2;
@@ -308,25 +308,23 @@ body.gammes-visibles .domino-scale-bubble { display: none; }
     height: 24px;
     margin: 0;
     padding: 4px;
-    display: flex;
+    display: none;
     align-items: center;
     justify-content: center;
-    color: #8e8e93;
+    color: #6b7280;
     background: transparent;
     border: 0;
     border-radius: 6px;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
+body.mode-edition .domino-edit-btn { display: flex; }
 .domino-edit-btn svg { width: 16px; height: 16px; }
 .domino-edit-btn::after { content: ''; position: absolute; inset: -6px; }
 .domino-edit-btn:hover { color: var(--blue); background: rgba(37, 99, 235, 0.1); }
-.domino-edit-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; opacity: 1; }
-@media (hover: hover) {
-    .domino-edit-btn { opacity: 0; transition: opacity 0.15s ease; }
-    .domino-card:hover .domino-edit-btn { opacity: 1; }
-}
-body.gammes-visibles .domino-scale-label { right: 30px; }
+.domino-edit-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.btn-toggle-icon .icon-pencil { width: 20px; height: 20px; }
+body.mode-edition.gammes-visibles .domino-scale-label { right: 30px; }
 body.mode-enigme .domino-edit-btn { display: none; }
 
 /* Fenêtre de création : bouton « Écouter » à gauche, actif (bleu) pendant la lecture */

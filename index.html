@@ -118,6 +118,7 @@
             <div class="btn-group">
                 <button type="button" class="btn" onclick="ajouterDomino()" title="Ajouter un domino à la suite (ou double-clic sous les dominos)">+ Ajouter</button>
                 <button type="button" class="btn" onclick="ouvrirPopupCreation()" title="Créer un domino sur mesure à partir de ses degrés">Créer</button>
+                <button type="button" id="btnEdition" class="btn btn-toggle btn-toggle-icon" aria-pressed="false" onclick="toggleModeEdition()" title="Modification : activé = un crayon apparaît sur chaque domino pour le modifier" aria-label="Mode Modification des dominos"><svg class="icon icon-pencil" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.9 3.6a2.1 2.1 0 0 1 3 3L8.5 18 4 19.5l1.5-4.5z"/><path d="M14.5 6l3.5 3.5"/></svg></button>
             </div>
             <div class="btn-group" id="barreActions">
                 <button type="button" class="btn btn-generate" onclick="effacerTout()" title="Génère une nouvelle série de 42 dominos">Générer</button>
@@ -721,6 +722,18 @@
                 card.classList.remove('revele');
                 majBoutonEnigmeDomino(card);
             });
+        }
+
+        // Bouton « crayon » : mode Modification. Activé, un crayon apparaît sur chaque domino pour le modifier.
+        let modeEditionActif = false;
+        function toggleModeEdition() {
+            modeEditionActif = !modeEditionActif;
+            document.body.classList.toggle('mode-edition', modeEditionActif);
+            const btn = document.getElementById('btnEdition');
+            if (btn) {
+                btn.classList.toggle('is-active', modeEditionActif);
+                btn.setAttribute('aria-pressed', String(modeEditionActif));
+            }
         }
 
         function toggleModeEnigme() {
@@ -1809,7 +1822,7 @@
         function creerDominoElement(degres, index, scaleKey, rythmes, alts, libre = false) {
             const card = document.createElement('div');
             card.className = 'domino-card';
-            card.title = 'Cliquer sur le numéro pour afficher sa gamme / son mode\nCliquer sur une note pour l\'écouter\nCliquer hors d\'une note pour écouter tout le domino\nCrayon (en haut à droite) pour modifier\nDouble-clic pour réinitialiser\nClic droit pour supprimer';
+            card.title = 'Cliquer sur le numéro pour afficher sa gamme / son mode\nCliquer sur une note pour l\'écouter\nCliquer hors d\'une note pour écouter tout le domino\nCrayon (mode Modification) pour modifier\nDouble-clic pour réinitialiser\nClic droit pour supprimer';
             card._degres = degres;
             card._scaleKey = scaleKey;
             card._rythmes = rythmes;
