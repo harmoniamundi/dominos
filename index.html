@@ -919,6 +919,7 @@
         }
 
         function toggleModeApprentissage() {
+            oublierGrilleChargee(); // nouvelle série : ce n'est plus la grille chargée
             if (modeApprentissageActif) {
                 genererSerie(42);
             } else {
@@ -2201,10 +2202,12 @@
         }
 
         function effacerTout() {
+            oublierGrilleChargee(); // nouvelle série : ce n'est plus la grille chargée
             genererSerie(42);
         }
 
         function effacerTousLesDominos() {
+            oublierGrilleChargee();
             stopCurrentPlayback();
             document.getElementById('grid').innerHTML = '';
         }
@@ -2466,6 +2469,7 @@
         }
 
         function rafraichirGrille() {
+            oublierGrilleChargee(); // nouveau style : tous les dominos sont régénérés
             stopCurrentPlayback();
             const grid = document.getElementById('grid');
             const cards = Array.from(grid.getElementsByClassName('domino-card'));
@@ -4019,6 +4023,15 @@
             }
             telechargerBlob(blob, nom);
             fini();
+        }
+
+        // Générer, Apprentissage, Effacer ou changer de style remplacent toute la grille : elle n'est plus la grille
+        // chargée, son titre disparaît (et la disquette ne propose plus de l'écraser). Annuler le fait revenir.
+        function oublierGrilleChargee() {
+            if (!nomGrilleChargee) return;
+            nomGrilleChargee = null;
+            majNomGrille();
+            rendreMenuSauvegardes();
         }
 
         // --- Nom de la grille chargée (affiché au-dessus des dominos ; un clic permet de le renommer) ---
