@@ -120,7 +120,7 @@
                 <button type="button" id="btnLearning" class="btn btn-toggle" aria-pressed="false" onclick="toggleModeApprentissage()" title="Apprentissage : activé = série de dominos d'entraînement progressifs ; désactivé = dominos aléatoires du style choisi">Apprentissage</button>
                 <button type="button" id="btnGammes" class="btn btn-toggle btn-toggle-icon" aria-pressed="false" onclick="toggleAffichageGammes()" title="Afficher / masquer le nom de la gamme en haut de chaque domino" aria-label="Afficher ou masquer les noms de gammes"><svg class="icon icon-mask" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 9.500C2.500 8.400 3.400 7.500 4.500 7.500c2.200 0 3.700 1.300 7.500 1.300s5.300-1.300 7.500-1.300c1.100 0 2 .9 2 2v1.800c0 2.700-1.600 4.700-4.200 4.700-1.900 0-2.700-1.700-4-1.700h-2.600c-1.300 0-2.100 1.700-4 1.700-2.600 0-4.200-2-4.200-4.700V9.500z"/><ellipse cx="7.400" cy="11.800" rx="2.200" ry="1.500"/><ellipse cx="16.600" cy="11.800" rx="2.200" ry="1.500"/></svg></button>
                 <button type="button" id="btnEnigme" class="btn btn-toggle btn-toggle-icon" aria-pressed="false" onclick="toggleModeEnigme()" title="Énigme : activé = le contenu des dominos est masqué (« ? » à la place) ; appuyer sur « ? » pour le révéler ou le masquer, ailleurs pour écouter le domino" aria-label="Mode Énigme (écoute à l'oreille)"><svg class="icon icon-ear" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/></svg></button>
-                <button type="button" id="btnPianoRoll" class="btn btn-toggle btn-toggle-icon" aria-pressed="false" onclick="toggleModePianoRoll()" title="Piano Roll : enchaîne tous les dominos sur une seule bande, à lire comme une seule mélodie" aria-label="Mode Piano Roll"><svg class="icon icon-piano" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 13v7M15 13v7"/><path d="M7.500 4.500h3v8.500h-3zM13.500 4.500h3v8.500h-3z" fill="currentColor" stroke-width="1"/></svg><svg class="icon icon-dominos" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="3" width="8.500" height="18" rx="1.500"/><rect x="13" y="3" width="8.500" height="18" rx="1.500"/><path d="M2.500 12h8.500M13 12h8.500"/><circle cx="6.750" cy="7.500" r=".9" fill="currentColor"/><circle cx="6.750" cy="16.500" r=".9" fill="currentColor"/><circle cx="15.300" cy="7.300" r=".9" fill="currentColor"/><circle cx="19.200" cy="9.700" r=".9" fill="currentColor"/><circle cx="17.250" cy="16.500" r=".9" fill="currentColor"/></svg></button>
+                <button type="button" id="btnPianoRoll" class="btn btn-toggle btn-toggle-icon" aria-pressed="false" onclick="toggleModePianoRoll()" title="Piano Roll : enchaîne tous les dominos sur une seule bande, à lire comme une seule mélodie" aria-label="Mode Piano Roll"><svg class="icon icon-piano" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="4" width="19" height="16" rx="1.500"/><path d="M7.250 13v7M12 13v7M16.750 13v7"/><path d="M5.600 4.400h3.300v8.600H5.600zM10.350 4.400h3.300v8.600h-3.300zM15.100 4.400h3.300v8.600h-3.300z" fill="currentColor" stroke="none"/></svg></button>
             </div>
             <div class="btn-group">
                 <button type="button" class="btn" onclick="ajouterDomino()" title="Ajouter un domino à la suite (ou double-clic sous les dominos)">+ Ajouter</button>
@@ -1459,10 +1459,8 @@
         // quand des notes voisines sont à la même hauteur (ex. II♭ et II, tous deux affichés « II »), on écarte leurs positions
         // horizontales juste ce qu'il faut ; si ça ne tient pas dans le domino, on réduit un peu la taille du texte.
         // Sans chevauchement, la disposition reste exactement la disposition régulière d'origine.
-        // Piano Roll : options.paddingX (marge de chaque côté) et options.plageFrac ({ min, max } en octaves, 0 = tonique)
-        // imposent la même échelle verticale à tous les segments de la bande, pour que les toniques (et la barre jaune) soient alignées.
         function disposerDominoDegres(degres, scaleKey, scaleLen, w, h, options) {
-            const paddingX = (options && typeof options.paddingX === 'number') ? options.paddingX : 24;
+            const paddingX = 24;
             const paddingTop = 40;
             const paddingBottom = 25;
             const widthUsable = w - (paddingX * 2);
@@ -1479,11 +1477,6 @@
                 const positions = aff.map(a => a.pos);
                 bas = Math.min(0, ...positions);
                 haut = Math.max(0, bas + diviseur, ...positions);
-            }
-            const plage = options && options.plageFrac;
-            if (plage) {
-                bas = plage.min * diviseur;
-                haut = plage.max * diviseur;
             }
             // Pas d'un degré à l'autre : celui d'origine tant que ça tient, sinon on resserre
             const pas = Math.min(heightUsable / diviseur, heightUsable / (haut - bas));
@@ -1529,16 +1522,140 @@
 
             return {
                 points: aff.map((a, i) => ({ x: xs[i], y: ys[i], texte: a.texte })),
-                barre: hors ? { y: yDe(0), hauteur: plage ? Math.max(heightUsable / ((plage.max - plage.min) * 7), 18) : Math.max(pas, 18) } : null,
+                barre: hors ? { y: yDe(0), hauteur: Math.max(pas, 18) } : null,
                 fontSize: fontSize
             };
         }
 
-        // roll (facultatif) : dessin d'un segment de la bande du Piano Roll ({ pas, premier, dernier, h, plageFrac }).
-        // Dans ce cas, les caches du domino (_miseCache, _notesDataCache) ne sont pas touchés et la fonction renvoie
-        // la position des notes dans le segment : [{ x, y, silence }].
-        function dessinerDominoCanvas(canvas, degres, card, roll) {
-            if (!roll && modePianoRoll) pianoRollBientot();
+        // Une note (ou un silence) de portée : lignes supplémentaires, altération, tête, point, hampe et crochet.
+        // nd : { typeRythme, noteInfo, step, noteX, noteY } ; stemUp / stemX / stemYEnd / inBeam si la note est ligaturée.
+        function dessinerNotePortee(ctx, nd, staffTop, staffLineSpacing) {
+            const stepHeight = staffLineSpacing / 2;
+            const bottomLineY = staffTop + (4 * staffLineSpacing);
+            const { typeRythme, noteInfo, step, noteX, noteY } = nd;
+            const isDotted = (typeRythme === 'NP' || typeRythme === 'BP');
+            const isHollow = (typeRythme === 'B' || typeRythme === 'BP');
+
+            if (typeRythme === 'SN') {
+                const midY = staffTop + (2 * staffLineSpacing);
+                ctx.fillStyle = '#1d1d1f';
+                ctx.strokeStyle = '#1d1d1f';
+                ctx.lineWidth = 1.3;
+
+                ctx.beginPath();
+                ctx.moveTo(noteX + 2, midY - 6);
+                ctx.bezierCurveTo(noteX - 4, midY - 3, noteX - 3, midY + 1, noteX + 2, midY + 4);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(noteX + 2, midY - 6);
+                ctx.lineTo(noteX - 3, midY + 6);
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+                return;
+            }
+
+            if (typeRythme === 'DS') {
+                const midY = staffTop + (2 * staffLineSpacing);
+                ctx.fillStyle = '#1d1d1f';
+                ctx.strokeStyle = '#1d1d1f';
+                ctx.lineWidth = 1.2;
+
+                ctx.beginPath();
+                ctx.arc(noteX - 2, midY - 2, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(noteX - 2, midY - 2);
+                ctx.lineTo(noteX + 2, midY - 6);
+                ctx.lineTo(noteX - 2, midY + 4);
+                ctx.stroke();
+                return;
+            }
+
+            if (step <= -2) {
+                for (let ls = -2; ls >= step; ls -= 2) {
+                    const ledgerY = bottomLineY - (ls * stepHeight);
+                    ctx.beginPath();
+                    ctx.moveTo(noteX - 8, ledgerY);
+                    ctx.lineTo(noteX + 8, ledgerY);
+                    ctx.stroke();
+                }
+            }
+            if (step >= 10) {
+                for (let ls = 10; ls <= step; ls += 2) {
+                    const ledgerY = bottomLineY - (ls * stepHeight);
+                    ctx.beginPath();
+                    ctx.moveTo(noteX - 8, ledgerY);
+                    ctx.lineTo(noteX + 8, ledgerY);
+                    ctx.stroke();
+                }
+            }
+
+            if (noteInfo.accidental) {
+                ctx.font = '16px "Patrick Hand", cursive, Arial, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#1d1d1f';
+                ctx.fillText(noteInfo.accidental, noteX - 8, noteY);
+            }
+
+            ctx.save();
+            ctx.translate(noteX, noteY);
+            ctx.rotate(-0.3);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 5.2, 3.8, 0, 0, Math.PI * 2);
+
+            if (isHollow) {
+                ctx.strokeStyle = '#1d1d1f';
+                ctx.lineWidth = 1.8;
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#1d1d1f';
+                ctx.fill();
+            }
+            ctx.restore();
+
+            if (isDotted) {
+                let dotY = noteY;
+                if (step % 2 === 0) dotY -= stepHeight;
+                ctx.fillStyle = '#1d1d1f';
+                ctx.beginPath();
+                ctx.arc(noteX + 9, dotY, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            let stemUp = nd.stemUp !== undefined ? nd.stemUp : (step < 4);
+            nd.actualStemUp = stemUp;
+            let stemX = nd.stemX !== undefined ? nd.stemX : (stemUp ? noteX + 4.5 : noteX - 4.5);
+            let stemYEnd = nd.stemYEnd !== undefined ? nd.stemYEnd : (stemUp ? noteY - 26 : noteY + 26);
+
+            nd.stemX = stemX;
+            nd.stemYEnd = stemYEnd;
+
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#1d1d1f';
+            ctx.beginPath();
+            ctx.moveTo(stemX, noteY);
+            ctx.lineTo(stemX, stemYEnd);
+            ctx.stroke();
+
+            if (typeRythme === 'C' && !nd.inBeam) {
+                ctx.lineWidth = 1.6;
+                ctx.strokeStyle = '#1d1d1f';
+                ctx.beginPath();
+                if (stemUp) {
+                    ctx.moveTo(stemX, stemYEnd);
+                    ctx.bezierCurveTo(stemX + 6, stemYEnd + 4, stemX + 9, stemYEnd + 11, stemX + 3, stemYEnd + 16);
+                } else {
+                    ctx.moveTo(stemX, stemYEnd);
+                    ctx.bezierCurveTo(stemX + 6, stemYEnd - 4, stemX + 9, stemYEnd - 11, stemX + 3, stemYEnd - 16);
+                }
+                ctx.stroke();
+            }
+        }
+
+        function dessinerDominoCanvas(canvas, degres, card) {
+            if (modePianoRoll) pianoRollBientot(); // la bande du Piano Roll suit les dominos
             const modeAffichage = document.getElementById('affichage').value;
             const scale = getCardScale(card);
             const scaleLen = scale.length;
@@ -1563,12 +1680,8 @@
             const nNotes = degres.length;
             const scaleFactor = 2;
             const estPortee = (modeAffichage === 'portee');
-            const ROLL_DEBUT_PORTEE = 44; // place de la mesure 4/4 au début de la bande
-            const w = roll
-                ? Math.round((estPortee && roll.premier ? ROLL_DEBUT_PORTEE : 0) + Math.max(1, nNotes) * roll.pas + (estPortee && roll.dernier ? 6 : 0))
-                : (estPortee ? 280 : 180);
-            const h = roll ? roll.h : 230;
-            let positionsNotes = [];
+            const w = estPortee ? 280 : 180;
+            const h = 230;
 
             canvas.width = w * scaleFactor;
             canvas.height = h * scaleFactor;
@@ -1581,13 +1694,11 @@
             ctx.clearRect(0, 0, w, h);
 
             if (estPortee) {
-                if (card && !roll) card._miseCache = null;
+                if (card) card._miseCache = null;
                 const staffLineSpacing = 7;
                 const staffTop = h / 2 - (staffLineSpacing * 2) - 10;
                 const startX = 35;
-                // Piano Roll : la portée court d'un bord à l'autre du segment, une barre de mesure le termine
-                const debutPortee = (!roll || roll.premier) ? 14 : 0;
-                const endX = roll ? (roll.dernier ? w - 6 : w - 0.5) : w - 14;
+                const endX = w - 14;
 
                 ctx.strokeStyle = '#1d1d1f';
                 ctx.lineWidth = 1;
@@ -1595,37 +1706,24 @@
                 for (let l = 0; l < 5; l++) {
                     const y = staffTop + (l * staffLineSpacing);
                     ctx.beginPath();
-                    ctx.moveTo(debutPortee, y);
+                    ctx.moveTo(14, y);
                     ctx.lineTo(endX, y);
                     ctx.stroke();
                 }
 
                 ctx.beginPath();
-                if (!roll || roll.premier) {
-                    ctx.moveTo(14, staffTop);
-                    ctx.lineTo(14, staffTop + (4 * staffLineSpacing));
-                }
+                ctx.moveTo(14, staffTop);
+                ctx.lineTo(14, staffTop + (4 * staffLineSpacing));
                 ctx.moveTo(endX, staffTop);
                 ctx.lineTo(endX, staffTop + (4 * staffLineSpacing));
                 ctx.stroke();
-                if (roll && roll.dernier) {
-                    // double barre finale
-                    ctx.lineWidth = 3;
-                    ctx.beginPath();
-                    ctx.moveTo(endX - 3.5, staffTop);
-                    ctx.lineTo(endX - 3.5, staffTop + (4 * staffLineSpacing));
-                    ctx.stroke();
-                    ctx.lineWidth = 1;
-                }
 
-                if (!roll || roll.premier) {
-                    ctx.font = 'bold 14px Arial, sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillStyle = '#1d1d1f';
-                    ctx.fillText('4', 24, staffTop + staffLineSpacing);
-                    ctx.fillText('4', 24, staffTop + (3 * staffLineSpacing));
-                }
+                ctx.font = 'bold 14px Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#1d1d1f';
+                ctx.fillText('4', 24, staffTop + staffLineSpacing);
+                ctx.fillText('4', 24, staffTop + (3 * staffLineSpacing));
 
                 const stepHeight = staffLineSpacing / 2;
                 const bottomLineY = staffTop + (4 * staffLineSpacing);
@@ -1643,9 +1741,7 @@
                     const noteInfo = getNoteInfo(degre, card, false, i, degres);
                     const step = noteInfo.staffStep;
                     const stepX = nNotes > 1 ? noteUsableWidth / (nNotes - 1) : 0;
-                    const noteX = roll
-                        ? (roll.premier ? ROLL_DEBUT_PORTEE : 0) + (i + 0.5) * roll.pas
-                        : noteStartX + (i * stepX);
+                    const noteX = noteStartX + (i * stepX);
                     const noteY = bottomLineY - (step * stepHeight);
 
                     const posInEighths = currentEighthPosition;
@@ -1654,8 +1750,7 @@
                     return { degre, typeRythme, noteInfo, step, noteX, noteY, posInEighths, eighthsVal };
                 });
 
-                if (roll) positionsNotes = notesData.map(nd => ({ x: nd.noteX, y: nd.noteY, silence: estSilenceRythme(nd.typeRythme) }));
-                else card._notesDataCache = notesData;
+                card._notesDataCache = notesData;
 
                 let beamGroups = [];
                 let i = 0;
@@ -1687,128 +1782,7 @@
                     });
                 });
 
-                notesData.forEach((nd) => {
-                    const { typeRythme, noteInfo, step, noteX, noteY } = nd;
-                    const isDotted = (typeRythme === 'NP' || typeRythme === 'BP');
-                    const isHollow = (typeRythme === 'B' || typeRythme === 'BP');
-
-                    if (typeRythme === 'SN') {
-                        const midY = staffTop + (2 * staffLineSpacing);
-                        ctx.fillStyle = '#1d1d1f';
-                        ctx.strokeStyle = '#1d1d1f';
-                        ctx.lineWidth = 1.3;
-
-                        ctx.beginPath();
-                        ctx.moveTo(noteX + 2, midY - 6);
-                        ctx.bezierCurveTo(noteX - 4, midY - 3, noteX - 3, midY + 1, noteX + 2, midY + 4);
-                        ctx.stroke();
-
-                        ctx.beginPath();
-                        ctx.moveTo(noteX + 2, midY - 6);
-                        ctx.lineTo(noteX - 3, midY + 6);
-                        ctx.lineWidth = 1.2;
-                        ctx.stroke();
-                        return;
-                    }
-
-                    if (typeRythme === 'DS') {
-                        const midY = staffTop + (2 * staffLineSpacing);
-                        ctx.fillStyle = '#1d1d1f';
-                        ctx.strokeStyle = '#1d1d1f';
-                        ctx.lineWidth = 1.2;
-
-                        ctx.beginPath();
-                        ctx.arc(noteX - 2, midY - 2, 1.8, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.beginPath();
-                        ctx.moveTo(noteX - 2, midY - 2);
-                        ctx.lineTo(noteX + 2, midY - 6);
-                        ctx.lineTo(noteX - 2, midY + 4);
-                        ctx.stroke();
-                        return;
-                    }
-
-                    if (step <= -2) {
-                        for (let ls = -2; ls >= step; ls -= 2) {
-                            const ledgerY = bottomLineY - (ls * stepHeight);
-                            ctx.beginPath();
-                            ctx.moveTo(noteX - 8, ledgerY);
-                            ctx.lineTo(noteX + 8, ledgerY);
-                            ctx.stroke();
-                        }
-                    }
-                    if (step >= 10) {
-                        for (let ls = 10; ls <= step; ls += 2) {
-                            const ledgerY = bottomLineY - (ls * stepHeight);
-                            ctx.beginPath();
-                            ctx.moveTo(noteX - 8, ledgerY);
-                            ctx.lineTo(noteX + 8, ledgerY);
-                            ctx.stroke();
-                        }
-                    }
-
-                    if (noteInfo.accidental) {
-                        ctx.font = '16px "Patrick Hand", cursive, Arial, sans-serif';
-                        ctx.textAlign = 'right';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillStyle = '#1d1d1f';
-                        ctx.fillText(noteInfo.accidental, noteX - 8, noteY);
-                    }
-
-                    ctx.save();
-                    ctx.translate(noteX, noteY);
-                    ctx.rotate(-0.3);
-                    ctx.beginPath();
-                    ctx.ellipse(0, 0, 5.2, 3.8, 0, 0, Math.PI * 2);
-
-                    if (isHollow) {
-                        ctx.strokeStyle = '#1d1d1f';
-                        ctx.lineWidth = 1.8;
-                        ctx.stroke();
-                    } else {
-                        ctx.fillStyle = '#1d1d1f';
-                        ctx.fill();
-                    }
-                    ctx.restore();
-
-                    if (isDotted) {
-                        let dotY = noteY;
-                        if (step % 2 === 0) dotY -= stepHeight;
-                        ctx.fillStyle = '#1d1d1f';
-                        ctx.beginPath();
-                        ctx.arc(noteX + 9, dotY, 1.8, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-
-                    let stemUp = nd.stemUp !== undefined ? nd.stemUp : (step < 4);
-                    nd.actualStemUp = stemUp;
-                    let stemX = nd.stemX !== undefined ? nd.stemX : (stemUp ? noteX + 4.5 : noteX - 4.5);
-                    let stemYEnd = nd.stemYEnd !== undefined ? nd.stemYEnd : (stemUp ? noteY - 26 : noteY + 26);
-
-                    nd.stemX = stemX;
-                    nd.stemYEnd = stemYEnd;
-
-                    ctx.lineWidth = 1.5;
-                    ctx.strokeStyle = '#1d1d1f';
-                    ctx.beginPath();
-                    ctx.moveTo(stemX, noteY);
-                    ctx.lineTo(stemX, stemYEnd);
-                    ctx.stroke();
-
-                    if (typeRythme === 'C' && !nd.inBeam) {
-                        ctx.lineWidth = 1.6;
-                        ctx.strokeStyle = '#1d1d1f';
-                        ctx.beginPath();
-                        if (stemUp) {
-                            ctx.moveTo(stemX, stemYEnd);
-                            ctx.bezierCurveTo(stemX + 6, stemYEnd + 4, stemX + 9, stemYEnd + 11, stemX + 3, stemYEnd + 16);
-                        } else {
-                            ctx.moveTo(stemX, stemYEnd);
-                            ctx.bezierCurveTo(stemX + 6, stemYEnd - 4, stemX + 9, stemYEnd - 11, stemX + 3, stemYEnd - 16);
-                        }
-                        ctx.stroke();
-                    }
-                });
+                notesData.forEach((nd) => dessinerNotePortee(ctx, nd, staffTop, staffLineSpacing));
 
                 beamGroups.forEach(group => {
                     const first = notesData[group[0]];
@@ -1823,26 +1797,19 @@
                 });
 
             } else {
-                const fontSizeMax = (modeAffichage === 'notes' || modeAffichage === 'lettres') ? 11 : 13;
-                const fontSize = roll ? fontSizeMax : Math.max(8, Math.min(fontSizeMax, Math.floor(120 / Math.max(nNotes, 5))));
+                const fontSize = Math.max(8, Math.min((modeAffichage === 'notes' || modeAffichage === 'lettres') ? 11 : 13, Math.floor(120 / Math.max(nNotes, 5))));
                 const scaleKeyDessin = getCardScaleKey(card);
                 const texteDe = (degre, i) => {
                     if (modeAffichage === 'notes') return getNoteInfo(degre, card, false, i, degres).name;
                     if (modeAffichage === 'lettres') return getNoteInfo(degre, card, true, i, degres).name;
                     return getDegreAffichage(scaleKeyDessin, degre, scaleLen, altDe(card, i)).texte;
                 };
-                const optionsMise = {
+                const mise = disposerDominoDegres(degres, scaleKeyDessin, scaleLen, w, h, {
                     textes: degres.map(texteDe),
                     fontSize: fontSize,
                     largeurTexte: (t, fs) => { ctx.font = `600 ${fs}px Arial, sans-serif`; return ctx.measureText(t).width; }
-                };
-                if (roll) {
-                    optionsMise.paddingX = roll.pas / 2;
-                    optionsMise.plageFrac = roll.plageFrac;
-                }
-                const mise = disposerDominoDegres(degres, scaleKeyDessin, scaleLen, w, h, optionsMise);
-                if (roll) positionsNotes = mise.points.map(p => ({ x: p.x, y: p.y, silence: false }));
-                else if (card) card._miseCache = mise; // le clic sur une note relit cette disposition
+                });
+                if (card) card._miseCache = mise; // le clic sur une note relit cette disposition
 
                 // Barre jaune du degré I : dessinée en premier, d'un bord à l'autre du domino, sous les chiffres
                 if (mise.barre) {
@@ -1860,7 +1827,6 @@
                     ctx.fillText(texteDe(degre, i), p.x, p.y);
                 });
             }
-            return positionsNotes;
         }
 
         function mettreAJourNumeros() {
@@ -2634,36 +2600,46 @@
         });
 
         // =====================================================================
-        // Piano Roll : tous les dominos enchaînés sur une seule bande blanche continue, à lire comme une seule mélodie.
+        // Piano Roll : les dominos disparaissent au profit d'une seule bande blanche, sans séparation, où toutes leurs
+        // notes se suivent. La bande continue à la ligne quand elle atteint le bord de l'écran, comme un texte.
+        // Les toniques sont à la même hauteur partout : les barres jaunes du degré I sont alignées et se rejoignent.
         // La bande est reconstruite à partir des dominos, qui restent la référence (ajouter, générer, annuler, changer
-        // d'affichage ou de tonalité la mettent à jour). Les toniques sont à la même hauteur dans tous les segments :
-        // les barres jaunes du degré I sont donc alignées. Un appui sur une note la joue ; ailleurs, la mélodie est lue
-        // à partir de ce domino jusqu'au bout (un nouvel appui l'arrête). Le curseur Tempo règle la vitesse.
+        // d'affichage ou de tonalité la mettent à jour). Un appui sur une note la joue ; ailleurs, la lecture part de
+        // cet endroit et continue jusqu'au bout, sans pause (un nouvel appui l'arrête). Le curseur Tempo règle la vitesse.
         // =====================================================================
         let modePianoRoll = false;
         let pianoRollRaf = null;
-        const ROLL_PAS = { portee: 32, degres: 34, notes: 34, lettres: 34 }; // largeur d'une note dans la bande (px)
+        let pianoRollNotes = [];      // toutes les notes de la bande, dans l'ordre de lecture
+        let pianoRollLargeur = 0;     // largeur utilisée pour la dernière mise en lignes
+        const ROLL_PAS = { portee: 30, degres: 34, notes: 34, lettres: 34 }; // largeur d'une note (px)
+        const ROLL_MARGE = 12;        // marge à gauche et à droite de chaque ligne
+        const ROLL_OCTAVE = 119;      // hauteur d'une octave en Degrés / Notes / Lettres (17 px par degré)
+
+        const ICONE_PIANO = '<svg class="icon icon-piano" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="4" width="19" height="16" rx="1.500"/><path d="M7.250 13v7M12 13v7M16.750 13v7"/><path d="M5.600 4.400h3.300v8.600H5.600zM10.350 4.400h3.300v8.600h-3.300zM15.100 4.400h3.300v8.600h-3.300z" fill="currentColor" stroke="none"/></svg>';
+        const ICONE_DOMINOS = '<svg class="icon icon-dominos" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="3" width="8.500" height="18" rx="1.500"/><rect x="13" y="3" width="8.500" height="18" rx="1.500"/><path d="M2.500 12h8.500M13 12h8.500"/><circle cx="6.750" cy="7.500" r="1" fill="currentColor"/><circle cx="6.750" cy="16.500" r="1" fill="currentColor"/><circle cx="15.300" cy="7.200" r="1" fill="currentColor"/><circle cx="19.200" cy="9.800" r="1" fill="currentColor"/><circle cx="17.250" cy="16.500" r="1" fill="currentColor"/></svg>';
+
+        // Le bouton montre un piano tant qu'on est sur les dominos, et des dominos quand le Piano Roll est affiché
+        function majBoutonPianoRoll() {
+            const btn = document.getElementById('btnPianoRoll');
+            if (!btn) return;
+            btn.innerHTML = modePianoRoll ? ICONE_DOMINOS : ICONE_PIANO;
+            btn.setAttribute('aria-pressed', String(modePianoRoll));
+            const texte = modePianoRoll
+                ? 'Dominos : revenir à l\'affichage en dominos'
+                : 'Piano Roll : enchaîner tous les dominos sur une seule bande, lue comme une seule mélodie';
+            btn.title = texte;
+            btn.setAttribute('aria-label', texte);
+        }
 
         function toggleModePianoRoll() {
             stopCurrentPlayback();
             masquerBullesGamme();
             modePianoRoll = !modePianoRoll;
             document.body.classList.toggle('mode-piano-roll', modePianoRoll);
-            const btn = document.getElementById('btnPianoRoll');
-            if (btn) {
-                btn.setAttribute('aria-pressed', String(modePianoRoll));
-                btn.title = modePianoRoll
-                    ? 'Dominos : revenir à l\'affichage en dominos'
-                    : 'Piano Roll : enchaîne tous les dominos sur une seule bande, à lire comme une seule mélodie';
-                btn.setAttribute('aria-label', modePianoRoll ? 'Revenir aux dominos' : 'Mode Piano Roll');
-            }
+            majBoutonPianoRoll();
             const conteneur = document.getElementById('pianoRoll');
-            if (modePianoRoll) {
-                rafraichirPianoRoll();
-                conteneur.scrollLeft = 0;
-            } else {
-                conteneur.innerHTML = '';
-            }
+            if (modePianoRoll) rafraichirPianoRoll();
+            else { conteneur.innerHTML = ''; pianoRollNotes = []; }
         }
 
         function pianoRollBientot() {
@@ -2674,115 +2650,203 @@
             });
         }
 
-        // Étendue verticale commune (en octaves, 0 = tonique, 1 = tonique à l'octave) de tous les dominos
-        function plageVerticaleRoll(cartes) {
-            let min = 0, max = 1;
-            cartes.forEach(card => {
+        // Toutes les notes des dominos, à la suite
+        function collecterNotesRoll(affichage) {
+            const notes = [];
+            const cartes = Array.from(document.querySelectorAll('#grid .domino-card'));
+            cartes.forEach((card) => {
+                const degres = card._degres || [];
                 const scaleKey = getCardScaleKey(card);
                 const scaleLen = getCardScale(card).length;
-                (card._degres || []).forEach(d => {
-                    const a = getDegreAffichage(scaleKey, d, scaleLen);
-                    const f = a.pos / a.diviseur;
-                    if (f < min) min = f;
-                    if (f > max) max = f;
+                const rythmes = rythmesDeLecture(card, degres.length);
+                const barre = degres.some(d => d < 1); // même règle que le domino : barre jaune s'il descend sous le I
+                degres.forEach((degre, i) => {
+                    const aff = getDegreAffichage(scaleKey, degre, scaleLen, altDe(card, i));
+                    const type = rythmes[i] || 'N';
+                    const n = {
+                        card, i, degre, barre,
+                        debutDomino: i === 0,
+                        type, silence: estSilenceRythme(type), mult: MULT_RYTHME[type] || 1,
+                        frac: aff.pos / aff.diviseur
+                    };
+                    if (affichage === 'portee') n.noteInfo = getNoteInfo(degre, card, false, i, degres);
+                    else if (affichage === 'notes') n.texte = getNoteInfo(degre, card, false, i, degres).name;
+                    else if (affichage === 'lettres') n.texte = getNoteInfo(degre, card, true, i, degres).name;
+                    else n.texte = aff.texte;
+                    notes.push(n);
                 });
             });
-            return { min, max };
+            return notes;
+        }
+
+        // Largeur d'une ligne de la bande : celle de l'écran (zone principale, marges retirées), jamais plus.
+        // Mesurée sur la zone principale et non sur la bande elle-même, pour que d'anciennes lignes trop larges
+        // (fenêtre rétrécie, appareil tourné) ne puissent pas l'élargir : la bande passe toujours à la ligne au bord.
+        function largeurDisponibleRoll(conteneur) {
+            const main = conteneur.closest('.app-main') || document.body;
+            const cs = getComputedStyle(main);
+            let dispo = main.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+            dispo = Math.min(dispo, document.documentElement.clientWidth - 20, 1400);
+            return Math.max(200, Math.floor(dispo));
         }
 
         function rafraichirPianoRoll() {
             const conteneur = document.getElementById('pianoRoll');
             if (!conteneur) return;
             if (activePlayback.card === conteneur) stopCurrentPlayback();
-            const scrollAvant = conteneur.scrollLeft;
-            const cartes = Array.from(document.querySelectorAll('#grid .domino-card'));
             conteneur.innerHTML = '';
-            if (!cartes.length) {
+
+            const affichage = document.getElementById('affichage').value;
+            const estPortee = (affichage === 'portee');
+            const notes = collecterNotesRoll(affichage);
+            pianoRollNotes = notes;
+            if (!notes.length) {
                 conteneur.innerHTML = '<div class="roll-vide">Aucun domino à enchaîner.</div>';
                 return;
             }
 
-            const affichage = document.getElementById('affichage').value;
-            const estPortee = (affichage === 'portee');
+            const W = largeurDisponibleRoll(conteneur);
+            pianoRollLargeur = W;
             const pas = ROLL_PAS[affichage] || 34;
-            const plageFrac = estPortee ? null : plageVerticaleRoll(cartes);
-            const etendue = plageFrac ? (plageFrac.max - plageFrac.min) : 1;
-            // bande un peu plus haute si les dominos couvrent ensemble une grande étendue
-            const h = estPortee ? 230 : Math.min(420, Math.max(230, Math.round(230 * etendue / 1.3)));
+            const barreRoll = notes.some(n => n.barre);
+            const debutPremiere = estPortee ? 30 : 0; // place du 4/4 au début de la bande
+            const parLigne = Math.max(3, Math.floor((W - 2 * ROLL_MARGE) / pas));
 
-            const bande = document.createElement('div');
-            bande.className = 'roll-band';
-            cartes.forEach((card, index) => {
-                const seg = document.createElement('div');
-                seg.className = 'roll-seg';
-                const num = document.createElement('span');
-                num.className = 'roll-num';
-                num.textContent = index + 1;
-                const etiquette = document.createElement('span');
-                etiquette.className = 'roll-label';
-                etiquette.textContent = card._etiquetteGamme ? card._etiquetteGamme.textContent : '';
+            // Hauteur commune à toutes les lignes
+            let fmin = 0, fmax = 1;
+            notes.forEach(n => { if (n.frac < fmin) fmin = n.frac; if (n.frac > fmax) fmax = n.frac; });
+            const PAD_HAUT = 18, PAD_BAS = 18;
+            const h = estPortee ? 120 : Math.round((fmax - fmin) * ROLL_OCTAVE + PAD_HAUT + PAD_BAS);
+            const yDe = (frac) => h - PAD_BAS - (frac - fmin) * ROLL_OCTAVE;
+            const staffLineSpacing = 7;
+            const staffTop = Math.round(h / 2 - 2 * staffLineSpacing);
+            const bottomLineY = staffTop + 4 * staffLineSpacing;
+
+            // Découpage en lignes (la première, en Portée, laisse de la place au 4/4)
+            const lignes = [];
+            let k = 0;
+            while (k < notes.length) {
+                const capacite = (lignes.length === 0 && estPortee) ? Math.max(1, Math.floor((W - 2 * ROLL_MARGE - debutPremiere) / pas)) : parLigne;
+                lignes.push(notes.slice(k, k + capacite));
+                k += capacite;
+            }
+
+            const scaleFactor = 2;
+            lignes.forEach((ligne, numLigne) => {
+                const div = document.createElement('div');
+                div.className = 'roll-ligne';
                 const canvas = document.createElement('canvas');
-                seg.append(num, etiquette, canvas);
-                bande.appendChild(seg);
-                seg._card = card;
-                seg._index = index;
-                seg._pas = pas;
-                seg._notes = dessinerDominoCanvas(canvas, card._degres, card, {
-                    pas, h, plageFrac,
-                    premier: index === 0,
-                    dernier: index === cartes.length - 1
+                canvas.width = W * scaleFactor;
+                canvas.height = h * scaleFactor;
+                canvas.style.width = W + 'px'; // hauteur : proportionnelle (CSS height: auto)
+                div.appendChild(canvas);
+                conteneur.appendChild(div);
+
+                const ctx = canvas.getContext('2d');
+                ctx.setTransform(scaleFactor, 0, 0, scaleFactor, 0, 0);
+                const x0 = ROLL_MARGE + ((numLigne === 0 && estPortee) ? debutPremiere : 0);
+                ligne.forEach((n, j) => {
+                    n.ligne = div;
+                    n.x = x0 + (j + 0.5) * pas;
                 });
-                seg.addEventListener('click', (e) => clicSegmentRoll(e, seg));
+                const xFin = x0 + ligne.length * pas;
+                const derniereLigne = (numLigne === lignes.length - 1);
+
+                if (estPortee) {
+                    ctx.strokeStyle = '#1d1d1f';
+                    ctx.lineWidth = 1;
+                    const xFinPortee = derniereLigne ? xFin + 4 : W - ROLL_MARGE;
+                    for (let l = 0; l < 5; l++) {
+                        const y = staffTop + l * staffLineSpacing;
+                        ctx.beginPath(); ctx.moveTo(ROLL_MARGE, y); ctx.lineTo(xFinPortee, y); ctx.stroke();
+                    }
+                    if (numLigne === 0) {
+                        ctx.beginPath(); ctx.moveTo(ROLL_MARGE, staffTop); ctx.lineTo(ROLL_MARGE, bottomLineY); ctx.stroke();
+                        ctx.font = 'bold 14px Arial, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#1d1d1f';
+                        ctx.fillText('4', ROLL_MARGE + 12, staffTop + staffLineSpacing);
+                        ctx.fillText('4', ROLL_MARGE + 12, staffTop + 3 * staffLineSpacing);
+                    }
+                    // barres de mesure : chaque domino est une mesure
+                    ligne.forEach((n, j) => {
+                        if (!n.debutDomino || (numLigne === 0 && j === 0)) return;
+                        const xb = n.x - pas / 2;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath(); ctx.moveTo(xb, staffTop); ctx.lineTo(xb, bottomLineY); ctx.stroke();
+                    });
+                    if (derniereLigne) {
+                        ctx.lineWidth = 1;
+                        ctx.beginPath(); ctx.moveTo(xFinPortee - 4, staffTop); ctx.lineTo(xFinPortee - 4, bottomLineY); ctx.stroke();
+                        ctx.lineWidth = 3;
+                        ctx.beginPath(); ctx.moveTo(xFinPortee, staffTop); ctx.lineTo(xFinPortee, bottomLineY); ctx.stroke();
+                    }
+                    ligne.forEach(n => {
+                        const step = n.noteInfo.staffStep;
+                        n.y = bottomLineY - step * (staffLineSpacing / 2);
+                        dessinerNotePortee(ctx, { typeRythme: n.type, noteInfo: n.noteInfo, step, noteX: n.x, noteY: n.y }, staffTop, staffLineSpacing);
+                    });
+                } else {
+                    // barre jaune du degré I : si un seul domino en a une, elle court tout le long de la bande
+                    if (barreRoll) {
+                        ctx.fillStyle = COULEUR_BARRE_TONIQUE;
+                        ctx.fillRect(0, yDe(0) - 9, W, 18);
+                    }
+                    const fs = (affichage === 'notes' || affichage === 'lettres') ? 12 : 13;
+                    ctx.font = `600 ${fs}px Arial, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillStyle = '#000000';
+                    ligne.forEach(n => {
+                        n.y = yDe(n.frac);
+                        ctx.fillText(n.texte, n.x, n.y);
+                    });
+                }
+
+                div.addEventListener('click', (e) => clicLigneRoll(e, div, canvas, pas));
             });
+
             const curseur = document.createElement('div');
             curseur.className = 'roll-cursor';
             curseur.style.width = pas + 'px';
-            bande.appendChild(curseur);
-            conteneur.appendChild(bande);
-            conteneur.scrollLeft = scrollAvant;
+            curseur.style.height = h + 'px';
+            conteneur.appendChild(curseur);
         }
 
-        function clicSegmentRoll(e, seg) {
+        function clicLigneRoll(e, div, canvas, pas) {
             e.stopPropagation();
             const conteneur = document.getElementById('pianoRoll');
             if (activePlayback.card === conteneur) { stopCurrentPlayback(); return; }
+            const rect = canvas.getBoundingClientRect();
+            const x = (e.clientX - rect.left) * ((canvas.width / 2) / rect.width);
+            const y = (e.clientY - rect.top) * ((canvas.height / 2) / rect.height);
+            const notesLigne = pianoRollNotes.filter(n => n.ligne === div);
+            if (!notesLigne.length) return;
 
             if (!modeEnigmeActif) {
-                const canvas = seg.querySelector('canvas');
-                const rect = canvas.getBoundingClientRect();
-                const x = (e.clientX - rect.left) * ((canvas.width / 2) / rect.width);
-                const y = (e.clientY - rect.top) * ((canvas.height / 2) / rect.height);
-                const tol = Math.min(16, seg._pas / 2);
-                const idx = (seg._notes || []).findIndex(p => Math.abs(x - p.x) < tol && Math.abs(y - p.y) < 14);
-                if (idx !== -1) {
-                    if (seg._notes[idx].silence) return;
+                const n = notesLigne.find(n => Math.abs(x - n.x) < pas / 2 && Math.abs(y - n.y) < 14);
+                if (n) {
+                    if (n.silence) return;
                     stopCurrentPlayback();
-                    const card = seg._card;
                     const ctx = getAudioContext();
-                    const nodes = playPianoNote(getFrequency(card._degres[idx], card, idx, card._degres), ctx.currentTime + 0.05, 2.0);
+                    const nodes = playPianoNote(getFrequency(n.degre, n.card, n.i, n.card._degres), ctx.currentTime + 0.05, 2.0);
                     activePlayback.oscillators.push(...nodes);
                     return;
                 }
             }
-            jouerPianoRoll(seg._index);
+            // ailleurs : lecture à partir de la note la plus proche de l'appui
+            let depart = notesLigne[0];
+            notesLigne.forEach(n => { if (Math.abs(n.x - x) < Math.abs(depart.x - x)) depart = n; });
+            jouerPianoRoll(pianoRollNotes.indexOf(depart));
         }
 
-        // Lecture enchaînée de la bande, à partir du segment « depuis ». Les notes sont programmées au fur et à mesure
+        // Lecture continue de la bande, à partir de la note « depuis ». Les notes sont programmées au fur et à mesure
         // (un peu d'avance seulement) : le tempo peut ainsi changer pendant la lecture.
         function jouerPianoRoll(depuis = 0) {
             stopCurrentPlayback();
             const conteneur = document.getElementById('pianoRoll');
-            const segments = Array.from(conteneur.querySelectorAll('.roll-seg'));
-            const sequence = [];
-            segments.slice(depuis).forEach(seg => {
-                const card = seg._card;
-                const degres = card._degres || [];
-                const rythmes = rythmesDeLecture(card, degres.length);
-                degres.forEach((degre, i) => {
-                    const type = rythmes[i] || 'N';
-                    sequence.push({ seg, card, i, degre, mult: MULT_RYTHME[type] || 1, silence: estSilenceRythme(type) });
-                });
-            });
+            const sequence = pianoRollNotes.slice(Math.max(0, depuis));
             if (!sequence.length) return;
 
             const ctx = getAudioContext();
@@ -2797,14 +2861,14 @@
                 if (activePlayback.card !== conteneur) return;
                 const noire = 60 / tempoBPM;
                 while (k < sequence.length && t < ctx.currentTime + AVANCE) {
-                    const ev = sequence[k];
-                    const duree = noire * ev.mult;
-                    if (!ev.silence) {
-                        const nodes = playPianoNote(getFrequency(ev.degre, ev.card, ev.i, ev.card._degres), t, Math.max(duree * 2.2, 2.0));
+                    const n = sequence[k];
+                    const duree = noire * n.mult;
+                    if (!n.silence) {
+                        const nodes = playPianoNote(getFrequency(n.degre, n.card, n.i, n.card._degres), t, Math.max(duree * 2.2, 2.0));
                         if (nodes) activePlayback.oscillators.push(...nodes);
                     }
                     const delai = Math.max(0, (t - ctx.currentTime) * 1000);
-                    activePlayback.timeouts.push(setTimeout(() => placerCurseurRoll(ev.seg, ev.i), delai));
+                    activePlayback.timeouts.push(setTimeout(() => placerCurseurRoll(n), delai));
                     t += duree;
                     k++;
                 }
@@ -2820,29 +2884,29 @@
             planifier();
         }
 
-        // Surligne la note jouée et fait défiler la bande pour la garder visible
-        function placerCurseurRoll(seg, i) {
-            const p = seg._notes && seg._notes[i];
+        // Surligne la note jouée et garde sa ligne visible à l'écran
+        function placerCurseurRoll(n) {
             const conteneur = document.getElementById('pianoRoll');
             const curseur = conteneur && conteneur.querySelector('.roll-cursor');
-            if (!p || !curseur) return;
-            const centre = seg.offsetLeft + p.x;
-            curseur.style.transform = `translateX(${centre - seg._pas / 2}px)`;
+            if (!curseur || !n.ligne) return;
+            const largeur = parseFloat(curseur.style.width) || 34;
+            curseur.style.transform = `translate(${n.ligne.offsetLeft + n.x - largeur / 2}px, ${n.ligne.offsetTop}px)`;
             curseur.classList.add('visible');
-            const vue = centre - conteneur.scrollLeft;
-            if (vue < conteneur.clientWidth * 0.15 || vue > conteneur.clientWidth * 0.7) {
-                const cible = Math.max(0, centre - conteneur.clientWidth * 0.3);
-                if (conteneur.scrollTo) conteneur.scrollTo({ left: cible, behavior: 'smooth' });
-                else conteneur.scrollLeft = cible;
+            if (curseur._ligne !== n.ligne) {
+                curseur._ligne = n.ligne;
+                const r = n.ligne.getBoundingClientRect();
+                if (r.top < 0 || r.bottom > window.innerHeight) n.ligne.scrollIntoView({ block: 'center', behavior: 'smooth' });
             }
         }
 
         function cacherCurseurRoll() {
             const curseur = document.querySelector('#pianoRoll .roll-cursor');
-            if (curseur) curseur.classList.remove('visible');
+            if (curseur) { curseur.classList.remove('visible'); curseur._ligne = null; }
         }
 
         (function () {
+            majBoutonPianoRoll();
+
             // Curseur Tempo : valeur gardée dans ce navigateur
             const slider = document.getElementById('tempo');
             if (slider) slider.value = tempoBPM;
@@ -2855,17 +2919,16 @@
                 new MutationObserver(() => { if (modePianoRoll) pianoRollBientot(); }).observe(grid, { childList: true });
             }
 
-            // Souris : la molette verticale fait défiler la bande horizontalement
-            const conteneur = document.getElementById('pianoRoll');
-            if (conteneur) {
-                conteneur.addEventListener('wheel', (e) => {
-                    if (!modePianoRoll || conteneur.scrollWidth <= conteneur.clientWidth) return;
-                    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                        conteneur.scrollLeft += e.deltaY;
-                        e.preventDefault();
-                    }
-                }, { passive: false });
-            }
+            // Fenêtre redimensionnée ou appareil tourné : les lignes sont recoupées à la nouvelle largeur
+            let tRedim = null;
+            window.addEventListener('resize', () => {
+                if (!modePianoRoll) return;
+                clearTimeout(tRedim);
+                tRedim = setTimeout(() => {
+                    const conteneur = document.getElementById('pianoRoll');
+                    if (conteneur && largeurDisponibleRoll(conteneur) !== pianoRollLargeur) rafraichirPianoRoll();
+                }, 150);
+            });
         })();
 
         genererSerie(42);
