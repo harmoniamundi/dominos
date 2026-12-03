@@ -192,6 +192,61 @@ button {
 .btn-ghost:hover { color: #fff; background: var(--line); }
 .icon { width: 16px; height: 16px; display: block; }
 
+/* ===== Piano Roll : tous les dominos sur une seule bande continue =====
+   La bande défile horizontalement ; chaque domino y devient un segment, collé au suivant. */
+.piano-roll { display: none; }
+body.mode-piano-roll #grid { display: none; }
+body.mode-piano-roll .piano-roll {
+    display: block;
+    width: 100%;
+    max-width: 1400px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 4px 4px 14px;
+    box-sizing: border-box;
+    -webkit-overflow-scrolling: touch;
+}
+.roll-band {
+    position: relative;
+    display: flex;
+    width: max-content;
+    background: #f7f7f7;
+    border: 2px solid #000;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.piano-roll.playing .roll-band { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.45); }
+.roll-seg { position: relative; flex: 0 0 auto; }
+.roll-seg canvas { display: block; position: relative; z-index: 1; }
+.roll-num {
+    position: absolute; top: 7px; left: 6px; z-index: 2;
+    font: 600 11px Arial, sans-serif; color: #aeaeb2; line-height: 1;
+    pointer-events: none;
+}
+.roll-label {
+    display: none;
+    position: absolute; top: 7px; left: 24px; right: 4px; z-index: 2;
+    font: 600 10px Arial, sans-serif; color: #6e6e73; line-height: 1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    pointer-events: none;
+}
+body.gammes-visibles .roll-label { display: block; }
+/* Surlignage de la note en cours de lecture (sous les notes) */
+.roll-cursor {
+    position: absolute; top: 0; bottom: 0; left: 0; z-index: 0;
+    background: rgba(37, 99, 235, 0.16);
+    border-radius: 6px;
+    opacity: 0;
+    transition: transform 0.08s linear, opacity 0.15s ease;
+    pointer-events: none;
+}
+.roll-cursor.visible { opacity: 1; }
+.roll-vide { padding: 24px 4px; font-size: 13px; color: var(--muted); }
+body.mode-enigme .roll-seg canvas { visibility: hidden; }
+
 /* ===== Grille et dominos ===== */
 #grid {
     display: flex;
@@ -296,6 +351,15 @@ body.gammes-visibles .domino-scale-bubble { display: none; }
 .btn-toggle-icon { padding: 0 10px; }
 .btn-toggle-icon .icon-mask { width: 22px; height: 22px; }
 .btn-toggle-icon .icon-ear { width: 22px; height: 22px; }
+/* Bouton Piano Roll : icône piano au repos, icône dominos quand le Piano Roll est affiché */
+.btn-toggle-icon .icon-piano, .btn-toggle-icon .icon-dominos { width: 22px; height: 22px; }
+#btnPianoRoll .icon-dominos { display: none; }
+body.mode-piano-roll #btnPianoRoll .icon-piano { display: none; }
+body.mode-piano-roll #btnPianoRoll .icon-dominos { display: block; }
+
+/* Curseur Tempo */
+.field-tempo .tempo-slider { width: 120px; margin: 0; accent-color: var(--blue); cursor: pointer; }
+.tempo-valeur { min-width: 28px; font-size: 12px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; text-align: right; }
 
 /* Crayon « Modifier ce domino » (coin supérieur droit) : visible seulement quand le mode Modification
    (bouton crayon du menu) est activé. */
@@ -725,6 +789,7 @@ canvas { display: block; width: 100%; height: 100%; }
     .field-label { flex: 0 0 auto; }
     .field select { flex: 1; width: 100%; min-width: 0; text-overflow: ellipsis; }
     .field .segmented { flex: 1; }
+    .field-tempo .tempo-slider { flex: 1; width: auto; min-width: 0; }
     /* Tonalité et Instrument côte à côte sur une seule ligne : libellé au-dessus de chaque réglage */
     .field-tonalite {
         flex: 1 1 0;
@@ -828,5 +893,8 @@ canvas { display: block; width: 100%; height: 100%; }
     .domino-scale-bubble { display: none !important; }
     body.mode-enigme .domino-card.revele .domino-enigme-btn { display: none; }
     .domino-edit-btn { display: none !important; }
+    body.mode-piano-roll .piano-roll { overflow: visible; max-width: 100%; padding: 0 10mm; }
+    .roll-band { flex-wrap: wrap; width: auto; box-shadow: none !important; border-color: #000 !important; }
+    .roll-cursor { display: none; }
     .domino-card { break-inside: avoid !important; page-break-inside: avoid !important; transform: none !important; box-shadow: none !important; border-radius: 0; }
 }
